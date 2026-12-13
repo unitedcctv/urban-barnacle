@@ -187,7 +187,6 @@ function Item({ item: propItem }: { item: ItemPublic }) {
                 src={imagesArray[currentIndex]}
                 alt={`Image ${currentIndex + 1}`}
                 w="full"
-                h="500px"
                 objectFit="cover"
                 borderRadius="md"
                 mb={4}
