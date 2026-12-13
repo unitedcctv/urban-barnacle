@@ -8,7 +8,7 @@ import {
   useColorModeValue
 } from "@chakra-ui/react"
 import selectionImage from "../../theme/assets/selection.png"
-import shopEntranceImage from "../../theme/assets/shop_entrance.png"
+import shopEntranceImage from "../../theme/assets/shop/shop_entrance.png"
 import tikiLogo from "../../theme/assets/tiki_logo.svg"
 
 interface HoldingPageProps {

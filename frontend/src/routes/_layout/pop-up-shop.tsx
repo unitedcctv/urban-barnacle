@@ -9,7 +9,7 @@ import {
 } from "@chakra-ui/react"
 import { createFileRoute } from "@tanstack/react-router"
 
-import shopEntranceImage from "../../theme/assets/shop_entrance.png"
+import ShopCarousel from "../../components/Common/ShopCarousel"
 import tikiLogo from "../../theme/assets/tiki_logo.svg"
 
 export const Route = createFileRoute("/_layout/pop-up-shop")({
@@ -27,7 +27,6 @@ const MAP_SRC = `https://www.openstreetmap.org/export/embed.html?bbox=${
 }&layer=mapnik&marker=${MAP_LAT},${MAP_LON}`
 
 function PopUpShop() {
-
   return (
     <Container maxW="4xl" py={8}>
       <VStack spacing={5} align="center" textAlign="center">
@@ -37,16 +36,9 @@ function PopUpShop() {
           <Image src={tikiLogo} alt="" aria-hidden h="2rem" w="auto" />
         </Flex>
         <Text maxW="lg">
-          Come and take a look at the ubdm pop-up store in Mitte, August Str.
-          63
+          Come and take a look at the ubdm pop-up store in Mitte, August Str. 63
         </Text>
-        <Image
-          src={shopEntranceImage}
-          alt="The entrance of the UBDM pop-up shop in Berlin Mitte"
-          w="100%"
-          maxW="md"
-          objectFit="contain"
-        />
+        <ShopCarousel />
         <Box
           as="iframe"
           title="Our location on OpenStreetMap"
