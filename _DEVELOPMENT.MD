@@ -246,3 +246,36 @@ Adminer: http://localhost.tiangolo.com:8080
 Traefik UI: http://localhost.tiangolo.com:8090
 
 MailCatcher: http://localhost.tiangolo.com:1080
+
+## Stool colour preview
+
+Visit `http://localhost:5173/stool-preview` during frontend development to try the
+photo treatment with labelled sample colours. This proof page needs no backend
+and returns a not-found page in production.
+
+To enable the real picker on a product:
+
+1. Run `cd backend && uv run alembic upgrade head`.
+2. In the filament editor, set a valid hex colour and select **Available for
+   stools** for each suitable material. This flag is curated independently of
+   local spool quantities and survives supplier refreshes.
+3. Set `VITE_SPLASH_STOOL_ITEM_ID` to the intended product's UUID in the frontend
+   build environment (or `frontend/.env.local` for development), then restart
+   Vite/rebuild. With no ID configured, no product gets the picker.
+
+Docker Compose forwards this variable as a frontend build argument. For the
+deployment workflows, set the `VITE_SPLASH_STOOL_ITEM_ID` GitHub environment
+variable to the matching product in staging or production before building.
+
+The public `/api/v1/filaments/palette` endpoint returns only approved colours
+with hex values and their public references. Custom selections prefill the
+existing contact form; the customer must submit it to send an enquiry.
+Purchasing the original piece is a separate action.
+
+Image source, masks and preparation notes live in
+`frontend/public/assets/stools/splash/`. Each new stool design or viewing angle
+needs its own masks.
+
+The focused browser tests use a fixture product ID through Playwright's
+`webServer.env`. If reusing an already running Vite server, start it with
+`VITE_SPLASH_STOOL_ITEM_ID=00000000-0000-4000-8000-000000000010` for those tests.

@@ -5,6 +5,38 @@ export type ClientOptions = {
 }
 
 /**
+ * Asset
+ */
+export type Asset = {
+  /**
+   * Id
+   */
+  id: string
+  /**
+   * Key
+   */
+  key: string
+  /**
+   * Url
+   */
+  url: string
+}
+
+/**
+ * Body_colour-pickers-upload_source
+ */
+export type BodyColourPickersUploadSource = {
+  /**
+   * File
+   */
+  file: Blob | File
+  /**
+   * Revision
+   */
+  revision: number
+}
+
+/**
  * Body_images-upload_file
  */
 export type BodyImagesUploadFile = {
@@ -83,6 +115,70 @@ export type CheckoutResponse = {
 }
 
 /**
+ * ColourOption
+ */
+export type ColourOption = {
+  /**
+   * Id
+   */
+  id: string
+  /**
+   * Colour
+   */
+  colour: string
+  /**
+   * Colour Hex
+   */
+  colour_hex: string
+  /**
+   * Manufacturer
+   */
+  manufacturer: string
+  /**
+   * Material
+   */
+  material: string
+}
+
+/**
+ * ColourPickerPublic
+ */
+export type ColourPickerPublic = {
+  /**
+   * Version
+   */
+  version: number
+  /**
+   * Width
+   */
+  width: number
+  /**
+   * Height
+   */
+  height: number
+  /**
+   * Original Url
+   */
+  original_url: string
+  /**
+   * Fixed Url
+   */
+  fixed_url: string
+  /**
+   * Shadows Url
+   */
+  shadows_url: string
+  /**
+   * Highlights Url
+   */
+  highlights_url: string
+  /**
+   * Regions
+   */
+  regions: Array<PublicRegion>
+}
+
+/**
  * ContactEnquiriesPublic
  */
 export type ContactEnquiriesPublic = {
@@ -157,6 +253,31 @@ export type ContactEnquiryPublic = {
 }
 
 /**
+ * Draft
+ */
+export type Draft = {
+  source: Source
+  recipe: RecipeOutput
+  generated?: Generated | null
+}
+
+/**
+ * DraftResponse
+ */
+export type DraftResponse = {
+  /**
+   * Revision
+   */
+  revision?: number
+  draft?: Draft | null
+  published?: ColourPickerPublic | null
+  /**
+   * Generated Is Current
+   */
+  generated_is_current?: boolean
+}
+
+/**
  * EmailConfirmation
  */
 export type EmailConfirmation = {
@@ -220,6 +341,10 @@ export type FilamentCreate = {
    * Colour Hex
    */
   colour_hex?: string | null
+  /**
+   * Available For Stools
+   */
+  available_for_stools?: boolean
   material?: FilamentMaterial
   /**
    * Spools
@@ -305,6 +430,10 @@ export type FilamentPublic = {
    * Colour Hex
    */
   colour_hex?: string | null
+  /**
+   * Available For Stools
+   */
+  available_for_stools?: boolean
   material?: FilamentMaterial
   /**
    * Spools
@@ -354,6 +483,10 @@ export type FilamentUpdate = {
    * Colour Hex
    */
   colour_hex?: string | null
+  /**
+   * Available For Stools
+   */
+  available_for_stools?: boolean | null
   material?: FilamentMaterial | null
   /**
    * Spools
@@ -385,6 +518,49 @@ export type FilamentsPublic = {
    * Count
    */
   count: number
+}
+
+/**
+ * GallerySourceRequest
+ */
+export type GallerySourceRequest = {
+  /**
+   * Revision
+   */
+  revision: number
+  /**
+   * Image Id
+   */
+  image_id: string
+}
+
+/**
+ * Generated
+ */
+export type Generated = {
+  /**
+   * Fingerprint
+   */
+  fingerprint: string
+  /**
+   * Masks
+   */
+  masks: {
+    [key: string]: Asset
+  }
+  fixed: Asset
+  shadows: Asset
+  highlights: Asset
+  /**
+   * Coverage
+   */
+  coverage: {
+    [key: string]: number
+  }
+  /**
+   * Unassigned Fraction
+   */
+  unassigned_fraction: number
 }
 
 /**
@@ -626,6 +802,11 @@ export type ItemWithPermissions = {
    * Can Edit
    */
   can_edit?: boolean
+  colour_picker?: ColourPickerPublic | null
+  /**
+   * Has Colour Picker
+   */
+  has_colour_picker?: boolean
 }
 
 /**
@@ -749,6 +930,20 @@ export type NfcTagsPublic = {
 }
 
 /**
+ * Point
+ */
+export type Point = {
+  /**
+   * X
+   */
+  x: number
+  /**
+   * Y
+   */
+  y: number
+}
+
+/**
  * PrivateUserCreate
  */
 export type PrivateUserCreate = {
@@ -768,6 +963,243 @@ export type PrivateUserCreate = {
    * Is Verified
    */
   is_verified?: boolean
+}
+
+/**
+ * PublicRegion
+ */
+export type PublicRegion = {
+  /**
+   * Id
+   */
+  id: string
+  /**
+   * Label
+   */
+  label: string
+  /**
+   * Mask Url
+   */
+  mask_url: string
+  /**
+   * Palette
+   */
+  palette: Array<ColourOption>
+  /**
+   * Default Filament Id
+   */
+  default_filament_id: string | null
+}
+
+/**
+ * Recipe
+ */
+export type RecipeInput = {
+  /**
+   * Schema Version
+   */
+  schema_version?: 1
+  /**
+   * Boundary
+   */
+  boundary?: [number, number, number]
+  /**
+   * Foreground
+   */
+  foreground?: Array<Point>
+  /**
+   * Regions
+   */
+  regions: Array<Region>
+  /**
+   * Logo Bounds
+   */
+  logo_bounds?: [number, number, number, number]
+  /**
+   * Logo Samples
+   */
+  logo_samples?: Array<Point>
+  /**
+   * Logo Tolerance
+   */
+  logo_tolerance?: number
+  /**
+   * Logo Reviewed
+   */
+  logo_reviewed?: boolean
+  /**
+   * Strokes
+   */
+  strokes?: Array<Stroke>
+  /**
+   * Shading
+   */
+  shading?: number
+}
+
+/**
+ * Recipe
+ */
+export type RecipeOutput = {
+  /**
+   * Schema Version
+   */
+  schema_version?: 1
+  /**
+   * Boundary
+   */
+  boundary?: [number, number, number]
+  /**
+   * Foreground
+   */
+  foreground?: Array<Point>
+  /**
+   * Regions
+   */
+  regions: Array<Region>
+  /**
+   * Logo Bounds
+   */
+  logo_bounds?: [number, number, number, number]
+  /**
+   * Logo Samples
+   */
+  logo_samples?: Array<Point>
+  /**
+   * Logo Tolerance
+   */
+  logo_tolerance?: number
+  /**
+   * Logo Reviewed
+   */
+  logo_reviewed?: boolean
+  /**
+   * Strokes
+   */
+  strokes?: Array<Stroke>
+  /**
+   * Shading
+   */
+  shading?: number
+}
+
+/**
+ * Region
+ */
+export type Region = {
+  /**
+   * Id
+   */
+  id: string
+  /**
+   * Label
+   */
+  label: string
+  /**
+   * Zone
+   */
+  zone?: "top" | "body" | "all"
+  /**
+   * Samples
+   */
+  samples?: Array<Point>
+  /**
+   * Tolerance
+   */
+  tolerance?: number
+  /**
+   * Palette Mode
+   */
+  palette_mode?: "all_approved" | "selected"
+  /**
+   * Filament Ids
+   */
+  filament_ids?: Array<string>
+  /**
+   * Default Filament Id
+   */
+  default_filament_id?: string | null
+}
+
+/**
+ * RevisionRequest
+ */
+export type RevisionRequest = {
+  /**
+   * Revision
+   */
+  revision: number
+}
+
+/**
+ * SaveDraftRequest
+ */
+export type SaveDraftRequest = {
+  /**
+   * Revision
+   */
+  revision: number
+  recipe: RecipeInput
+}
+
+/**
+ * Source
+ */
+export type Source = {
+  asset: Asset
+  /**
+   * Width
+   */
+  width: number
+  /**
+   * Height
+   */
+  height: number
+  /**
+   * Needs Outline
+   */
+  needs_outline: boolean
+}
+
+/**
+ * StoolColourPublic
+ */
+export type StoolColourPublic = {
+  /**
+   * Id
+   */
+  id: string
+  /**
+   * Colour
+   */
+  colour: string
+  /**
+   * Colour Hex
+   */
+  colour_hex: string
+  material: FilamentMaterial
+  /**
+   * Manufacturer
+   */
+  manufacturer: string
+}
+
+/**
+ * Stroke
+ */
+export type Stroke = {
+  /**
+   * Target
+   */
+  target: string
+  /**
+   * Points
+   */
+  points: Array<Point>
+  /**
+   * Radius
+   */
+  radius: number
 }
 
 /**
@@ -1055,6 +1487,297 @@ export type ValidationError = {
    * Error Type
    */
   type: string
+}
+
+export type ColourPickersReadDraftData = {
+  body?: never
+  path: {
+    /**
+     * Item Id
+     */
+    item_id: string
+  }
+  query?: never
+  url: "/api/v1/items/{item_id}/colour-picker/draft"
+}
+
+export type ColourPickersReadDraftErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type ColourPickersReadDraftError =
+  ColourPickersReadDraftErrors[keyof ColourPickersReadDraftErrors]
+
+export type ColourPickersReadDraftResponses = {
+  /**
+   * Successful Response
+   */
+  200: DraftResponse
+}
+
+export type ColourPickersReadDraftResponse =
+  ColourPickersReadDraftResponses[keyof ColourPickersReadDraftResponses]
+
+export type ColourPickersUpdateDraftData = {
+  body: SaveDraftRequest
+  path: {
+    /**
+     * Item Id
+     */
+    item_id: string
+  }
+  query?: never
+  url: "/api/v1/items/{item_id}/colour-picker/draft"
+}
+
+export type ColourPickersUpdateDraftErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type ColourPickersUpdateDraftError =
+  ColourPickersUpdateDraftErrors[keyof ColourPickersUpdateDraftErrors]
+
+export type ColourPickersUpdateDraftResponses = {
+  /**
+   * Successful Response
+   */
+  200: DraftResponse
+}
+
+export type ColourPickersUpdateDraftResponse =
+  ColourPickersUpdateDraftResponses[keyof ColourPickersUpdateDraftResponses]
+
+export type ColourPickersUploadSourceData = {
+  body: BodyColourPickersUploadSource
+  path: {
+    /**
+     * Item Id
+     */
+    item_id: string
+  }
+  query?: never
+  url: "/api/v1/items/{item_id}/colour-picker/source"
+}
+
+export type ColourPickersUploadSourceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type ColourPickersUploadSourceError =
+  ColourPickersUploadSourceErrors[keyof ColourPickersUploadSourceErrors]
+
+export type ColourPickersUploadSourceResponses = {
+  /**
+   * Successful Response
+   */
+  200: DraftResponse
+}
+
+export type ColourPickersUploadSourceResponse =
+  ColourPickersUploadSourceResponses[keyof ColourPickersUploadSourceResponses]
+
+export type ColourPickersSelectSourceData = {
+  body: GallerySourceRequest
+  path: {
+    /**
+     * Item Id
+     */
+    item_id: string
+  }
+  query?: never
+  url: "/api/v1/items/{item_id}/colour-picker/source/from-image"
+}
+
+export type ColourPickersSelectSourceErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type ColourPickersSelectSourceError =
+  ColourPickersSelectSourceErrors[keyof ColourPickersSelectSourceErrors]
+
+export type ColourPickersSelectSourceResponses = {
+  /**
+   * Successful Response
+   */
+  200: DraftResponse
+}
+
+export type ColourPickersSelectSourceResponse =
+  ColourPickersSelectSourceResponses[keyof ColourPickersSelectSourceResponses]
+
+export type ColourPickersReadAssetData = {
+  body?: never
+  path: {
+    /**
+     * Item Id
+     */
+    item_id: string
+    /**
+     * Asset Id
+     */
+    asset_id: string
+  }
+  query?: never
+  url: "/api/v1/items/{item_id}/colour-picker/assets/{asset_id}"
+}
+
+export type ColourPickersReadAssetErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type ColourPickersReadAssetError =
+  ColourPickersReadAssetErrors[keyof ColourPickersReadAssetErrors]
+
+export type ColourPickersReadAssetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown
+}
+
+export type ColourPickersGenerateData = {
+  body: RevisionRequest
+  path: {
+    /**
+     * Item Id
+     */
+    item_id: string
+  }
+  query?: never
+  url: "/api/v1/items/{item_id}/colour-picker/generate"
+}
+
+export type ColourPickersGenerateErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type ColourPickersGenerateError =
+  ColourPickersGenerateErrors[keyof ColourPickersGenerateErrors]
+
+export type ColourPickersGenerateResponses = {
+  /**
+   * Successful Response
+   */
+  200: DraftResponse
+}
+
+export type ColourPickersGenerateResponse =
+  ColourPickersGenerateResponses[keyof ColourPickersGenerateResponses]
+
+export type ColourPickersPublishData = {
+  body: RevisionRequest
+  path: {
+    /**
+     * Item Id
+     */
+    item_id: string
+  }
+  query?: never
+  url: "/api/v1/items/{item_id}/colour-picker/publish"
+}
+
+export type ColourPickersPublishErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type ColourPickersPublishError =
+  ColourPickersPublishErrors[keyof ColourPickersPublishErrors]
+
+export type ColourPickersPublishResponses = {
+  /**
+   * Successful Response
+   */
+  200: DraftResponse
+}
+
+export type ColourPickersPublishResponse =
+  ColourPickersPublishResponses[keyof ColourPickersPublishResponses]
+
+export type ColourPickersUnpublishData = {
+  body: RevisionRequest
+  path: {
+    /**
+     * Item Id
+     */
+    item_id: string
+  }
+  query?: never
+  url: "/api/v1/items/{item_id}/colour-picker/unpublish"
+}
+
+export type ColourPickersUnpublishErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type ColourPickersUnpublishError =
+  ColourPickersUnpublishErrors[keyof ColourPickersUnpublishErrors]
+
+export type ColourPickersUnpublishResponses = {
+  /**
+   * Successful Response
+   */
+  200: DraftResponse
+}
+
+export type ColourPickersUnpublishResponse =
+  ColourPickersUnpublishResponses[keyof ColourPickersUnpublishResponses]
+
+export type ColourPickersRemoveData = {
+  body?: never
+  path: {
+    /**
+     * Item Id
+     */
+    item_id: string
+  }
+  query: {
+    /**
+     * Revision
+     */
+    revision: number
+  }
+  url: "/api/v1/items/{item_id}/colour-picker/"
+}
+
+export type ColourPickersRemoveErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type ColourPickersRemoveError =
+  ColourPickersRemoveErrors[keyof ColourPickersRemoveErrors]
+
+export type ColourPickersRemoveResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown
 }
 
 export type LoginLoginAccessTokenData = {
@@ -2818,6 +3541,25 @@ export type EnquiriesSubmitEnquiryResponses = {
 
 export type EnquiriesSubmitEnquiryResponse =
   EnquiriesSubmitEnquiryResponses[keyof EnquiriesSubmitEnquiryResponses]
+
+export type FilamentsReadStoolPaletteData = {
+  body?: never
+  path?: never
+  query?: never
+  url: "/api/v1/filaments/palette"
+}
+
+export type FilamentsReadStoolPaletteResponses = {
+  /**
+   * Response Filaments-Read Stool Palette
+   *
+   * Successful Response
+   */
+  200: Array<StoolColourPublic>
+}
+
+export type FilamentsReadStoolPaletteResponse =
+  FilamentsReadStoolPaletteResponses[keyof FilamentsReadStoolPaletteResponses]
 
 export type FilamentsReadFilamentsData = {
   body?: never

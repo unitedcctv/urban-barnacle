@@ -1,9 +1,11 @@
 import {
   Box,
   Button,
+  Checkbox,
   Flex,
   FormControl,
   FormErrorMessage,
+  FormHelperText,
   FormLabel,
   Input,
   Modal,
@@ -56,6 +58,7 @@ interface FilamentModalProps {
 interface FilamentForm {
   colour: string
   colour_hex: string
+  available_for_stools: boolean
   material: FilamentMaterial
   spools: number
   manufacturer: string
@@ -66,6 +69,7 @@ interface FilamentForm {
 const toFormValues = (filament: FilamentPublic | null): FilamentForm => ({
   colour: filament?.colour ?? "",
   colour_hex: filament?.colour_hex ?? "",
+  available_for_stools: filament?.available_for_stools ?? false,
   material: filament?.material ?? "PLA",
   spools: filament?.spools ?? 0,
   manufacturer: filament?.manufacturer ?? "",
@@ -131,6 +135,7 @@ const FilamentModal = ({ isOpen, onClose, filament }: FilamentModalProps) => {
     mutation.mutate({
       colour: data.colour,
       colour_hex: data.colour_hex || null,
+      available_for_stools: data.available_for_stools,
       material: data.material,
       spools: data.spools,
       manufacturer: data.manufacturer,
@@ -214,6 +219,19 @@ const FilamentModal = ({ isOpen, onClose, filament }: FilamentModalProps) => {
             {errors.colour_hex && (
               <FormErrorMessage>{errors.colour_hex.message}</FormErrorMessage>
             )}
+          </FormControl>
+          <FormControl mt={4}>
+            <Checkbox
+              {...register("available_for_stools")}
+              isDisabled={isSubmitting}
+            >
+              Available for stools
+            </Checkbox>
+            <FormHelperText>
+              Offer this material in the stool colour picker. A valid hex code
+              is required for it to appear. Availability is independent of spool
+              stock.
+            </FormHelperText>
           </FormControl>
           <FormControl mt={4} isInvalid={!!errors.material}>
             <FormLabel htmlFor="material">Material</FormLabel>

@@ -126,6 +126,44 @@ def test_filament_requires_authentication(client: TestClient) -> None:
     assert response.status_code == 401
 
 
+def test_public_stool_palette(
+    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+) -> None:
+    approved = _create_filament(
+        client, superuser_token_headers, available_for_stools=True, spools=0
+    )
+    hidden = _create_filament(client, superuser_token_headers)
+    no_swatch = _create_filament(
+        client, superuser_token_headers, available_for_stools=True, colour_hex=None
+    )
+    # Also exclude malformed legacy values that bypassed API validation.
+    malformed = Filament.model_validate(_filament_payload(available_for_stools=True))
+    malformed.colour_hex = "invalid"
+    db.add(malformed)
+    db.commit()
+    response = client.get(f"{settings.API_V1_STR}/filaments/palette")
+    assert response.status_code == 200
+    entries = {entry["id"]: entry for entry in response.json()}
+    assert entries[approved["id"]] == {
+        key: approved[key]
+        for key in ("id", "colour", "colour_hex", "material", "manufacturer")
+    }
+    assert hidden["id"] not in entries
+    assert no_swatch["id"] not in entries
+    assert str(malformed.id) not in entries
+    response = client.patch(
+        f"{settings.API_V1_STR}/filaments/{approved['id']}",
+        headers=superuser_token_headers,
+        json={"available_for_stools": False},
+    )
+    assert response.status_code == 200
+    assert response.json()["available_for_stools"] is False
+    assert approved["id"] not in {
+        entry["id"]
+        for entry in client.get(f"{settings.API_V1_STR}/filaments/palette").json()
+    }
+
+
 def _catalogue() -> dict:
     return {
         "@type": "ProductGroup",
@@ -201,7 +239,9 @@ def test_import_refresh_preserves_local_stock(
     assert stock.status_code == 200
     assert stock.json()["spools"] == 1
     client.patch(
-        f"{base}/{spool['id']}", headers=headers, json={"colour_hex": "#FFFFFF"}
+        f"{base}/{spool['id']}",
+        headers=headers,
+        json={"colour_hex": "#FFFFFF", "available_for_stools": True},
     )
     catalogue["hasVariant"][1]["offers"]["availability"] = "https://schema.org/InStock"
     catalogue["hasVariant"][1]["offers"]["price"] = 17.99
@@ -211,6 +251,7 @@ def test_import_refresh_preserves_local_stock(
     updated = next(entry for entry in refreshed if entry["id"] == spool["id"])
     assert updated["spools"] == 1
     assert updated["colour_hex"] == "#FFFFFF"
+    assert updated["available_for_stools"] is True
     assert updated["price"] == 17.99
     assert updated["supplier_availability"] == "InStock"
     assert next(entry for entry in refreshed if entry["id"] == manual["id"]) == manual

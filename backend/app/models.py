@@ -7,6 +7,7 @@ from pydantic import EmailStr, field_validator
 from enum import Enum
 from sqlalchemy import JSON, Column, String, DateTime
 from sqlmodel import Field, Relationship, SQLModel
+from app.colour_picker_models import ColourPickerPublic
 
 
 # Shared properties
@@ -169,6 +170,23 @@ class ItemWithPermissions(SQLModel):
     """Item data with edit permissions"""
     item: ItemPublic
     can_edit: bool = False
+    colour_picker: ColourPickerPublic | None = None
+    has_colour_picker: bool = False
+
+
+class ItemColourPicker(SQLModel, table=True):
+    item_id: uuid.UUID = Field(
+        primary_key=True, foreign_key="item.id", ondelete="CASCADE"
+    )
+    revision: int = 0
+    draft: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
+    published: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+
+class ColourPickerGarbage(SQLModel, table=True):
+    """Durable cleanup work, including assets of a deleted item."""
+    key: str = Field(primary_key=True, max_length=250)
 
 
 class ItemsPublic(SQLModel):
@@ -480,6 +498,7 @@ def _validate_colour_hex(v: Optional[str]) -> Optional[str]:
 class FilamentBase(SQLModel):
     colour: str = Field(min_length=1, max_length=100)
     colour_hex: Optional[str] = Field(default=None, max_length=7)
+    available_for_stools: bool = False
     material: FilamentMaterial = Field(default=FilamentMaterial.PLA)
     spools: float = Field(default=0.0, ge=0)  # Number of (possibly partial) spools in stock
     manufacturer: str = Field(min_length=1, max_length=255)
@@ -501,6 +520,7 @@ class FilamentCreate(FilamentBase):
 class FilamentUpdate(SQLModel):
     colour: Optional[str] = Field(default=None, min_length=1, max_length=100)
     colour_hex: Optional[str] = Field(default=None, max_length=7)
+    available_for_stools: Optional[bool] = None
     material: Optional[FilamentMaterial] = Field(default=None)
     spools: Optional[float] = Field(default=None, ge=0)
     manufacturer: Optional[str] = Field(default=None, min_length=1, max_length=255)
@@ -548,6 +568,14 @@ class FilamentPublic(FilamentBase, FilamentSupplier):
 class FilamentsPublic(SQLModel):
     data: list[FilamentPublic]
     count: int
+
+
+class StoolColourPublic(SQLModel):
+    id: uuid.UUID
+    colour: str
+    colour_hex: str
+    material: FilamentMaterial
+    manufacturer: str
 
 
 class FilamentImportResult(SQLModel):

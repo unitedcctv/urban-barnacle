@@ -19,6 +19,7 @@ import { Route as LayoutIndexImport } from './routes/_layout/index'
 import { Route as LayoutVerificationFailedImport } from './routes/_layout/verification-failed'
 import { Route as LayoutTodosImport } from './routes/_layout/todos'
 import { Route as LayoutSuadminImport } from './routes/_layout/suadmin'
+import { Route as LayoutStoolPreviewImport } from './routes/_layout/stool-preview'
 import { Route as LayoutSettingsImport } from './routes/_layout/settings'
 import { Route as LayoutPrivacyImport } from './routes/_layout/privacy'
 import { Route as LayoutPrintServiceImport } from './routes/_layout/print-service'
@@ -74,6 +75,11 @@ const LayoutTodosRoute = LayoutTodosImport.update({
 
 const LayoutSuadminRoute = LayoutSuadminImport.update({
   path: '/suadmin',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutStoolPreviewRoute = LayoutStoolPreviewImport.update({
+  path: '/stool-preview',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -224,6 +230,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutSettingsImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/stool-preview': {
+      preLoaderRoute: typeof LayoutStoolPreviewImport
+      parentRoute: typeof LayoutImport
+    }
     '/_layout/suadmin': {
       preLoaderRoute: typeof LayoutSuadminImport
       parentRoute: typeof LayoutImport
@@ -268,6 +278,7 @@ export const routeTree = rootRoute.addChildren([
     LayoutPrintServiceRoute,
     LayoutPrivacyRoute,
     LayoutSettingsRoute,
+    LayoutStoolPreviewRoute,
     LayoutSuadminRoute,
     LayoutTodosRoute,
     LayoutVerificationFailedRoute,

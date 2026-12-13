@@ -29,6 +29,11 @@ import {
   itemsReadItem,
 } from "../../client/sdk.gen.ts"
 import EditItem from "../../components/Items/EditItem.tsx"
+import StoolColourPicker from "../../components/Items/StoolColourPicker"
+import {
+  stoolDesignForItem,
+  stoolEnquiryMessage,
+} from "../../components/Items/stoolDesigns"
 import { useCart } from "../../context/CartContext"
 import useCustomToast from "../../hooks/useCustomToast"
 
@@ -147,6 +152,9 @@ function Item({ item: propItem }: { item: ItemPublic }) {
 
   // Get the actual item data
   const currentItem = itemData?.item || itemData
+  const stoolDesign = currentItem?.id
+    ? stoolDesignForItem(currentItem.id)
+    : undefined
 
   // Color mode values
   const cardBg = useColorModeValue("ui.white", "ui.dark")
@@ -155,6 +163,21 @@ function Item({ item: propItem }: { item: ItemPublic }) {
   return (
     <Container maxW="container.lg" py={8}>
       <VStack spacing={8} w="full">
+        {stoolDesign && (
+          <StoolColourPicker
+            key={currentItem.id}
+            design={stoolDesign}
+            onEnquire={(colours) =>
+              navigate({
+                to: "/contact",
+                search: {
+                  subject: currentItem.title.slice(0, 255),
+                  message: stoolEnquiryMessage(currentItem, colours),
+                },
+              })
+            }
+          />
+        )}
         {/* Item Images Carousel */}
         {imagesArray.length > 0 && (
           <Box w="full">
@@ -253,7 +276,7 @@ function Item({ item: propItem }: { item: ItemPublic }) {
                   }
                   size="lg"
                 >
-                  Enquiries
+                  {stoolDesign ? "Enquire about the original piece" : "Enquiries"}
                 </Button>
 
                 {/* Add to Cart - visible to buyers when item has a price and isn't sold */}
@@ -273,7 +296,8 @@ function Item({ item: propItem }: { item: ItemPublic }) {
                       isDisabled={buttonsDisabled}
                       size="lg"
                     >
-                      Add to Cart - €{currentItem.price.toFixed(2)}
+                      {stoolDesign ? "Buy original piece" : "Add to Cart"} - €
+                      {currentItem.price.toFixed(2)}
                     </Button>
                   )
                 )}

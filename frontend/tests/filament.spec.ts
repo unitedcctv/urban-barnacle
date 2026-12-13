@@ -133,6 +133,37 @@ test("failed refresh keeps the existing stock visible", async ({ page }) => {
   await expect(page.getByText("2 spools at UBDM")).toBeVisible()
 })
 
+test("admin can approve a filament for the stool palette", async ({ page }) => {
+  await mockAdmin(page)
+  let entry: FilamentPublic = {
+    ...filament,
+    colour_hex: "#FFFFFF",
+    available_for_stools: false,
+  }
+  await page.route("**/api/v1/filaments/", (route) =>
+    route.fulfill({ json: { data: [entry], count: 1 } }),
+  )
+  await page.route(`**/api/v1/filaments/${filament.id}`, async (route) => {
+    expect(route.request().method()).toBe("PATCH")
+    const update = route.request().postDataJSON()
+    expect(update.available_for_stools).toBe(true)
+    expect(update.colour_hex).toBe("#FFFFFF")
+    entry = { ...entry, ...update }
+    await route.fulfill({ json: entry })
+  })
+  await page.goto("/filament")
+  const row = page.getByRole("row").filter({ hasText: filament.colour })
+  await row.getByRole("button", { name: "Edit filament", exact: true }).click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByText("Available for stools", { exact: true }).click()
+  await dialog.getByRole("button", { name: "Save", exact: true }).click()
+  await expect(dialog).not.toBeVisible()
+  await row.getByRole("button", { name: "Edit filament", exact: true }).click()
+  await expect(
+    dialog.getByRole("checkbox", { name: "Available for stools" }),
+  ).toBeChecked()
+})
+
 test("repeated half-spool clicks stay on the same colour variant", async ({
   page,
 }) => {

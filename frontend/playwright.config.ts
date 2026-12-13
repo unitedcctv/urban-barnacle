@@ -85,6 +85,7 @@ export default defineConfig({
   /* Run your local dev server before starting the tests */
   webServer: {
     command: 'npm run dev',
+    env: { VITE_SPLASH_STOOL_ITEM_ID: '00000000-0000-4000-8000-000000000010' },
     url: 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
   },

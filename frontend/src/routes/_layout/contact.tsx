@@ -22,6 +22,7 @@ import {
   createFileRoute,
   useSearch,
 } from "@tanstack/react-router"
+import { useEffect, useRef, useState } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 import { FaCloud, FaLinkedin, FaMastodon, FaReddit } from "react-icons/fa"
 
@@ -32,19 +33,45 @@ import { emailPattern } from "../../utils"
 export const Route = createFileRoute("/_layout/contact")({
   component: Contact,
   validateSearch: (search) => ({
-    subject: typeof search.subject === "string" ? search.subject : "",
+    subject:
+      typeof search.subject === "string" ? search.subject.slice(0, 255) : "",
+    message:
+      typeof search.message === "string"
+        ? search.message.slice(0, 5000)
+        : undefined,
   }),
 })
 
 function Contact() {
   const search = useSearch({ from: Route.id })
-  const { subject } = search as { subject?: string }
+  const { subject = "", message } = search as {
+    subject?: string
+    message?: string
+  }
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
-  } = useForm<ContactEnquiryCreate>({ defaultValues: { subject } })
+    resetField,
+    formState: { errors, dirtyFields },
+  } = useForm<ContactEnquiryCreate>({ defaultValues: { subject, message } })
+  const lastPrefill = useRef(JSON.stringify([subject, message]))
+  const [pendingPrefill, setPendingPrefill] = useState<{
+    subject: string
+    message?: string
+  } | null>(null)
+  useEffect(() => {
+    const signature = JSON.stringify([subject, message])
+    if (lastPrefill.current === signature) return
+    lastPrefill.current = signature
+    if (dirtyFields.subject || dirtyFields.message) {
+      setPendingPrefill({ subject, message })
+    } else {
+      resetField("subject", { defaultValue: subject })
+      resetField("message", { defaultValue: message ?? "" })
+      setPendingPrefill(null)
+    }
+  }, [subject, message, dirtyFields.subject, dirtyFields.message, resetField])
   const showToast = useCustomToast()
 
   const mutation = useMutation({
@@ -105,6 +132,35 @@ function Contact() {
 
         <Box as="form" onSubmit={handleSubmit(onSubmit)} w="100%" maxW="xl">
           <VStack spacing={4} align="stretch">
+            {pendingPrefill && (
+              <Alert status="info">
+                <AlertIcon />
+                <Box>
+                  <Text mb={2}>
+                    You opened another enquiry. Keep your draft or use the new
+                    product and colour details.
+                  </Text>
+                  <Button
+                    size="sm"
+                    mr={2}
+                    onClick={() => {
+                      resetField("subject", {
+                        defaultValue: pendingPrefill.subject,
+                      })
+                      resetField("message", {
+                        defaultValue: pendingPrefill.message ?? "",
+                      })
+                      setPendingPrefill(null)
+                    }}
+                  >
+                    Use new details
+                  </Button>
+                  <Button size="sm" onClick={() => setPendingPrefill(null)}>
+                    Keep my draft
+                  </Button>
+                </Box>
+              </Alert>
+            )}
             <FormControl isInvalid={!!errors.name} isRequired>
               <FormLabel htmlFor="name">Name</FormLabel>
               <Input

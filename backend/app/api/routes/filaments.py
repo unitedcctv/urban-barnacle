@@ -17,6 +17,7 @@ from app.models import (
     FilamentStockAdjustment,
     FilamentUpdate,
     Message,
+    StoolColourPublic,
 )
 from app.services.bambu_filaments import PRODUCT_NAME, CatalogueError, fetch_catalogue
 
@@ -25,6 +26,22 @@ router = APIRouter(
     tags=["filaments"],
     dependencies=[Depends(get_current_active_superuser)],
 )
+
+palette_router = APIRouter(prefix="/filaments", tags=["filaments"])
+
+
+@palette_router.get("/palette", response_model=list[StoolColourPublic])
+def read_stool_palette(session: SessionDep) -> Any:
+    """Only explicitly approved, previewable colours are offered to customers."""
+    filaments = session.exec(
+        select(Filament)
+        .where(
+            col(Filament.available_for_stools).is_(True),
+            col(Filament.colour_hex).regexp_match(r"^#[0-9A-Fa-f]{6}$"),
+        )
+        .order_by(Filament.colour, Filament.manufacturer, Filament.material, Filament.id)
+    ).all()
+    return [StoolColourPublic.model_validate(filament) for filament in filaments]
 
 
 @router.get("/", response_model=FilamentsPublic)

@@ -24,6 +24,7 @@ def parse_cors(v: Any) -> list[str] | str:
 
 
 class CDNFolder(str, Enum):
+    COLOUR_PICKERS = "colour-pickers"
     """Enum for CDN folder types."""
     IMAGES_ITEM = "images/item"
     UPLOADS = "uploads"
