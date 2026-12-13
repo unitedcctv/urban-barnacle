@@ -12,6 +12,7 @@ import {
   Icon,
   Input,
   Link,
+  Stack,
   Text,
   Textarea,
   VStack,
@@ -24,7 +25,14 @@ import {
 } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
-import { FaCloud, FaLinkedin, FaMastodon, FaReddit } from "react-icons/fa"
+import {
+  FaCloud,
+  FaEnvelope,
+  FaLinkedin,
+  FaMastodon,
+  FaReddit,
+  FaWhatsapp,
+} from "react-icons/fa"
 
 import { type ContactEnquiryCreate, enquiriesSubmitEnquiry } from "../../client"
 import useCustomToast from "../../hooks/useCustomToast"
@@ -123,12 +131,39 @@ function Contact() {
       <VStack spacing={6} align="flex-start">
         <Heading size="lg">Contact</Heading>
         <Text>
-          Questions or feedback? Send us a message using the form below, or
-          email us at:{" "}
-          <Link href="mailto:karl@ubdm.io" color="ui.main">
-            karl@ubdm.io
-          </Link>
+          Questions or feedback? Email us, chat on WhatsApp, or send us a
+          message using the form below.
         </Text>
+        <Stack
+          direction={{ base: "column", sm: "row" }}
+          spacing={3}
+          w="100%"
+          maxW="xl"
+        >
+          <Button
+            as="a"
+            href="mailto:karl@ubdm.io"
+            variant="primary"
+            leftIcon={<FaEnvelope aria-hidden="true" />}
+            minH="44px"
+          >
+            karl@ubdm.io
+          </Button>
+          <Button
+            as="a"
+            href="https://wa.me/4915258521897"
+            target="_blank"
+            rel="noopener noreferrer"
+            bg="green.700"
+            color="white"
+            _hover={{ bg: "green.800" }}
+            _active={{ bg: "green.900" }}
+            leftIcon={<FaWhatsapp aria-hidden="true" />}
+            minH="44px"
+          >
+            Chat on WhatsApp
+          </Button>
+        </Stack>
 
         <Box as="form" onSubmit={handleSubmit(onSubmit)} w="100%" maxW="xl">
           <VStack spacing={4} align="stretch">
