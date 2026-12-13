@@ -4,6 +4,7 @@ import {
   Flex,
   Heading,
   Image,
+  Link,
   Text,
   VStack,
 } from "@chakra-ui/react"
@@ -36,7 +37,10 @@ function PopUpShop() {
           <Image src={tikiLogo} alt="" aria-hidden h="2rem" w="auto" />
         </Flex>
         <Text maxW="lg">
-          Come and take a look at the ubdm pop-up store in Mitte, August Str. 63
+          Come and take a look at the ubdm pop-up store in Mitte, August Str. 63{" "}
+          <Link href="#about-popup" textDecoration="underline">
+            more
+          </Link>
         </Text>
         <ShopCarousel />
         <Box
@@ -51,6 +55,19 @@ function PopUpShop() {
           allowFullScreen
           referrerPolicy="no-referrer-when-downgrade"
         />
+        <Box as="section" id="about-popup" maxW="lg" scrollMarginTop="6rem">
+          <Heading as="h2" size="md" mb={3}>
+            What are we doing at the popup?
+          </Heading>
+          <Text>
+            Bold, sculptural 3D-printed stools—made in Berlin and customised for
+            you. Think of our stools like your favourite graphic t-shirt: a
+            classic, sturdy silhouette transformed into a canvas for vibrant
+            patterns, textures, and custom designs. Browse our ready-to-take
+            collection in our Mitte studio, or commission a one-of-a-kind piece
+            in your colours, patterns, or branding.
+          </Text>
+        </Box>
       </VStack>
     </Container>
   )
