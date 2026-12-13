@@ -5,12 +5,10 @@ import { useEffect, useMemo } from "react"
 
 import aboutIcon from "../../theme/assets/icons/about.svg"
 import addItemIcon from "../../theme/assets/icons/add_item.svg"
-import businessIcon from "../../theme/assets/icons/business.svg"
 import contactIcon from "../../theme/assets/icons/contact.svg"
 import findUsIcon from "../../theme/assets/icons/find_us.svg"
 // Import custom SVG icons
 import galleryIcon from "../../theme/assets/icons/gallery.svg"
-import printServiceIcon from "../../theme/assets/icons/print_service.svg"
 import settingsIcon from "../../theme/assets/icons/settings.svg"
 import suSettingsIcon from "../../theme/assets/icons/su_settings.svg"
 import tikiLogo from "../../theme/assets/tiki_logo.svg"
@@ -86,8 +84,6 @@ const NavigationItems = ({ onClose, onCount, direction = "row" }: NavigationItem
     pop_up: tikiLogo,
     settings: settingsIcon,
     su_settings: suSettingsIcon,
-    business: businessIcon,
-    print_service: printServiceIcon,
     add_item: addItemIcon,
   }
 
