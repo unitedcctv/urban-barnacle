@@ -42,6 +42,9 @@ function PopUpShop() {
             more
           </Link>
         </Text>
+        <Text maxW="lg">
+          Open Wed – Sat, 13:00 – 19:00
+        </Text>
         <ShopCarousel />
         <Box
           as="iframe"

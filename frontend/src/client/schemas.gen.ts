@@ -1066,7 +1066,6 @@ export const ItemCreateSchema = {
       anyOf: [
         {
           type: "string",
-          maxLength: 255,
         },
         {
           type: "null",
@@ -1147,7 +1146,6 @@ export const ItemPublicSchema = {
       anyOf: [
         {
           type: "string",
-          maxLength: 255,
         },
         {
           type: "null",
@@ -1270,7 +1268,6 @@ export const ItemUpdateSchema = {
       anyOf: [
         {
           type: "string",
-          maxLength: 255,
         },
         {
           type: "null",

@@ -44,9 +44,6 @@ const ItemCard = ({ item }: { item: ItemPublic }) => {
         <Heading size="md" noOfLines={1}>
           {item.title}
         </Heading>
-        <Text fontSize="sm" color="gray.600" noOfLines={2}>
-          {item.description || "No description available"}
-        </Text>
         {item.is_sold ? (
           <Text fontSize="sm" fontWeight="bold" color="red.500">
             Sold

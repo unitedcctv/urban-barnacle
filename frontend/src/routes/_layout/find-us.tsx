@@ -24,6 +24,10 @@ function FindUs() {
           <Text>10117 Berlin</Text>
           <Text>Germany</Text>
         </Box>
+        <Box>
+          <Text fontWeight="bold">Opening hours</Text>
+          <Text>Wed – Sat, 13:00 – 19:00</Text>
+        </Box>
         <Box
           as="iframe"
           title="Our location on OpenStreetMap"

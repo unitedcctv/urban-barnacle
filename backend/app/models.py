@@ -74,7 +74,7 @@ class UsersPublic(SQLModel):
 # Shared properties
 class ItemBase(SQLModel):
     title: str = Field(min_length=1, max_length=255)
-    description: Optional[str] = Field(default=None, max_length=255)
+    description: Optional[str] = Field(default=None)
     images: Optional[str] = Field(default=None)  # Store as comma-separated string
     certificate: Optional[str] = Field(default=None)
     price: float = Field(default=0.0, ge=0)  # Price in EUR
