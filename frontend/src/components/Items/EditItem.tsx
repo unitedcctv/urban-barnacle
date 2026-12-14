@@ -6,9 +6,10 @@ import {
   FormLabel,
   HStack,
   Input,
+  Textarea,
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 import type { ItemPublic } from "../../client"
 import type { UserPublic } from "../../client"
@@ -77,6 +78,7 @@ const EditItem = ({
     watch,
     formState: { errors, isSubmitting },
   } = useForm<ItemPublic>({
+
     mode: "onBlur",
     criteriaMode: "all",
     defaultValues: {
@@ -89,8 +91,22 @@ const EditItem = ({
     },
   })
 
+  // Auto-grow textarea helpers for the description field
+  const descriptionField = register("description")
+  const descriptionEl = useRef<HTMLTextAreaElement | null>(null)
+  const autosizeTextarea = (el: HTMLTextAreaElement | null) => {
+    if (!el) return
+    el.style.height = "auto"
+    el.style.height = `${el.scrollHeight}px`
+  }
+
   // Watch form values for changes
   const watchedValues = watch()
+
+  // Keep the textarea sized to its content (also after form reset)
+  useEffect(() => {
+    autosizeTextarea(descriptionEl.current)
+  }, [watchedValues.description])
 
   // Initialize images state
   useEffect(() => {
@@ -173,10 +189,19 @@ const EditItem = ({
 
       <FormControl mt={4}>
         <FormLabel htmlFor="description">Description</FormLabel>
-        <Input
+        <Textarea
           id="description"
-          {...register("description")}
+          {...descriptionField}
           placeholder="Description"
+          rows={3}
+          resize="none"
+          overflow="hidden"
+          ref={(el) => {
+            descriptionField.ref(el)
+            descriptionEl.current = el
+            autosizeTextarea(el)
+          }}
+          onInput={(e) => autosizeTextarea(e.currentTarget)}
         />
       </FormControl>
 
