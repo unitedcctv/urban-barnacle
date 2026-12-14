@@ -77,16 +77,6 @@ export type BodyLoginLoginAccessToken = {
 }
 
 /**
- * Body_models-upload_model
- */
-export type BodyModelsUploadModel = {
-  /**
-   * File
-   */
-  file: Blob | File
-}
-
-/**
  * CartCheckoutRequest
  */
 export type CartCheckoutRequest = {
@@ -646,10 +636,6 @@ export type ItemCreate = {
    */
   images?: string | null
   /**
-   * Model
-   */
-  model?: string | null
-  /**
    * Certificate
    */
   certificate?: string | null
@@ -691,10 +677,6 @@ export type ItemPublic = {
    * Images
    */
   images?: string | null
-  /**
-   * Model
-   */
-  model?: string | null
   /**
    * Certificate
    */
@@ -761,10 +743,6 @@ export type ItemUpdate = {
    * Images
    */
   images?: string | null
-  /**
-   * Model
-   */
-  model?: string | null
   /**
    * Certificate
    */
@@ -1099,6 +1077,10 @@ export type Region = {
    * Zone
    */
   zone?: "top" | "body" | "all"
+  /**
+   * Fill Zone
+   */
+  fill_zone?: boolean
   /**
    * Samples
    */
@@ -2836,203 +2818,6 @@ export type LogsGetLogStatsResponses = {
 
 export type LogsGetLogStatsResponse =
   LogsGetLogStatsResponses[keyof LogsGetLogStatsResponses]
-
-export type ModelsGetModelData = {
-  body?: never
-  path: {
-    /**
-     * Item Id
-     */
-    item_id: string
-    /**
-     * User Id
-     */
-    user_id: string
-  }
-  query?: never
-  url: "/api/v1/models/{item_id}/{user_id}"
-}
-
-export type ModelsGetModelErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError
-}
-
-export type ModelsGetModelError =
-  ModelsGetModelErrors[keyof ModelsGetModelErrors]
-
-export type ModelsGetModelResponses = {
-  /**
-   * Response Models-Get Model
-   *
-   * Successful Response
-   */
-  200: {
-    [key: string]: string | null
-  }
-}
-
-export type ModelsGetModelResponse =
-  ModelsGetModelResponses[keyof ModelsGetModelResponses]
-
-export type ModelsUploadModelData = {
-  body: BodyModelsUploadModel
-  path: {
-    /**
-     * Item Id
-     */
-    item_id: string
-    /**
-     * User Id
-     */
-    user_id: string
-  }
-  query?: never
-  url: "/api/v1/models/{item_id}/{user_id}"
-}
-
-export type ModelsUploadModelErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError
-}
-
-export type ModelsUploadModelError =
-  ModelsUploadModelErrors[keyof ModelsUploadModelErrors]
-
-export type ModelsUploadModelResponses = {
-  /**
-   * Response Models-Upload Model
-   *
-   * Successful Response
-   */
-  200: {
-    [key: string]: string
-  }
-}
-
-export type ModelsUploadModelResponse =
-  ModelsUploadModelResponses[keyof ModelsUploadModelResponses]
-
-export type ModelsDeleteModelData = {
-  body?: never
-  path: {
-    /**
-     * Item Id
-     */
-    item_id: string
-    /**
-     * User Id
-     */
-    user_id: string
-    /**
-     * File Name
-     */
-    file_name: string
-  }
-  query?: never
-  url: "/api/v1/models/{item_id}/{user_id}/{file_name}"
-}
-
-export type ModelsDeleteModelErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError
-}
-
-export type ModelsDeleteModelError =
-  ModelsDeleteModelErrors[keyof ModelsDeleteModelErrors]
-
-export type ModelsDeleteModelResponses = {
-  /**
-   * Response Models-Delete Model
-   *
-   * Successful Response
-   */
-  200: {
-    [key: string]: string
-  }
-}
-
-export type ModelsDeleteModelResponse =
-  ModelsDeleteModelResponses[keyof ModelsDeleteModelResponses]
-
-export type ModelsDownloadModelData = {
-  body?: never
-  path: {
-    /**
-     * Item Id
-     */
-    item_id: string
-    /**
-     * User Id
-     */
-    user_id: string
-    /**
-     * File Name
-     */
-    file_name: string
-  }
-  query?: never
-  url: "/api/v1/models/{item_id}/{user_id}/{file_name}"
-}
-
-export type ModelsDownloadModelErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError
-}
-
-export type ModelsDownloadModelError =
-  ModelsDownloadModelErrors[keyof ModelsDownloadModelErrors]
-
-export type ModelsDownloadModelResponses = {
-  /**
-   * Successful Response
-   */
-  200: unknown
-}
-
-export type ModelsDeleteItemModelData = {
-  body?: never
-  path: {
-    /**
-     * Item Id
-     */
-    item_id: string
-  }
-  query?: never
-  url: "/api/v1/models/{item_id}"
-}
-
-export type ModelsDeleteItemModelErrors = {
-  /**
-   * Validation Error
-   */
-  422: HttpValidationError
-}
-
-export type ModelsDeleteItemModelError =
-  ModelsDeleteItemModelErrors[keyof ModelsDeleteItemModelErrors]
-
-export type ModelsDeleteItemModelResponses = {
-  /**
-   * Response Models-Delete Item Model
-   *
-   * Successful Response
-   */
-  200: {
-    [key: string]: string
-  }
-}
-
-export type ModelsDeleteItemModelResponse =
-  ModelsDeleteItemModelResponses[keyof ModelsDeleteItemModelResponses]
 
 export type PaymentsCreateCartCheckoutData = {
   body: CartCheckoutRequest

@@ -110,19 +110,6 @@ export const Body_login_login_access_tokenSchema = {
   title: "Body_login-login_access_token",
 } as const
 
-export const Body_models_upload_modelSchema = {
-  properties: {
-    file: {
-      type: "string",
-      format: "binary",
-      title: "File",
-    },
-  },
-  type: "object",
-  required: ["file"],
-  title: "Body_models-upload_model",
-} as const
-
 export const CartCheckoutRequestSchema = {
   properties: {
     item_ids: {
@@ -1098,17 +1085,6 @@ export const ItemCreateSchema = {
       ],
       title: "Images",
     },
-    model: {
-      anyOf: [
-        {
-          type: "string",
-        },
-        {
-          type: "null",
-        },
-      ],
-      title: "Model",
-    },
     certificate: {
       anyOf: [
         {
@@ -1189,17 +1165,6 @@ export const ItemPublicSchema = {
         },
       ],
       title: "Images",
-    },
-    model: {
-      anyOf: [
-        {
-          type: "string",
-        },
-        {
-          type: "null",
-        },
-      ],
-      title: "Model",
     },
     certificate: {
       anyOf: [
@@ -1323,17 +1288,6 @@ export const ItemUpdateSchema = {
         },
       ],
       title: "Images",
-    },
-    model: {
-      anyOf: [
-        {
-          type: "string",
-        },
-        {
-          type: "null",
-        },
-      ],
-      title: "Model",
     },
     certificate: {
       anyOf: [
@@ -1868,6 +1822,11 @@ export const RegionSchema = {
       enum: ["top", "body", "all"],
       title: "Zone",
       default: "body",
+    },
+    fill_zone: {
+      type: "boolean",
+      title: "Fill Zone",
+      default: false,
     },
     samples: {
       items: {

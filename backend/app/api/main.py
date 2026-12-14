@@ -8,7 +8,6 @@ from app.api.routes import (
     items,
     login,
     logs,
-    models,
     navigation,
     nfc,
     payments,
@@ -27,7 +26,6 @@ api_router.include_router(utils.router)
 api_router.include_router(items.router)
 api_router.include_router(images.router)
 api_router.include_router(logs.router)
-api_router.include_router(models.router)
 api_router.include_router(payments.router)
 api_router.include_router(navigation.router)
 api_router.include_router(nfc.router)

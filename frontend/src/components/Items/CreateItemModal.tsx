@@ -5,7 +5,6 @@ import {
   FormErrorMessage,
   FormLabel,
   HStack,
-  Image,
   Input,
   Modal,
   ModalBody,
@@ -13,10 +12,8 @@ import {
   ModalContent,
   ModalHeader,
   ModalOverlay,
-  Text,
 } from "@chakra-ui/react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import type React from "react"
 import { useRef, useState } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 import type { UserPublic } from "../../client"
@@ -24,8 +21,6 @@ import { itemsCreateItem, itemsUpdateItem } from "../../client/sdk.gen"
 import {
   imagesDeleteItemImages,
   itemsDeleteItem,
-  modelsDeleteItemModel,
-  modelsUploadModel,
 } from "../../client/sdk.gen"
 import type { ItemCreate } from "../../client/types.gen"
 import ImagesUploader, {
@@ -33,7 +28,6 @@ import ImagesUploader, {
 } from "../../components/Common/ImagesUploader"
 import useCustomToast from "../../hooks/useCustomToast"
 import { handleError } from "../../utils"
-import uploadIcon from "../../theme/assets/icons/upload.svg"
 
 interface CreateItemModalProps {
   isOpen: boolean
@@ -43,7 +37,6 @@ interface CreateItemModalProps {
 function CreateItemModal({ isOpen, onClose }: CreateItemModalProps) {
   const [isItemStarted, setIsItemStarted] = useState(false)
   const [createdItemId, setCreatedItemId] = useState<string>("")
-  const [modelFile, setModelFile] = useState<File | null>(null)
   const queryClient = useQueryClient()
   const showToast = useCustomToast()
   const currentUser = queryClient.getQueryData<UserPublic>(["currentUser"])
@@ -54,7 +47,6 @@ function CreateItemModal({ isOpen, onClose }: CreateItemModalProps) {
     owner_id: currentUser?.id || "",
     title: "",
     description: "",
-    model: "",
     certificate: "",
     price: 0,
     images: "",
@@ -112,10 +104,6 @@ function CreateItemModal({ isOpen, onClose }: CreateItemModalProps) {
           path: { item_id: createdItemId },
           throwOnError: true,
         })
-        await modelsDeleteItemModel({
-          path: { item_id: createdItemId },
-          throwOnError: true,
-        })
 
         // Delete the item record from database
         await itemsDeleteItem({
@@ -132,7 +120,6 @@ function CreateItemModal({ isOpen, onClose }: CreateItemModalProps) {
 
     // Reset all form data
     reset()
-    setModelFile(null)
     setIsItemStarted(false)
     setCreatedItemId("")
     imagesUploaderRef.current?.reset()
@@ -147,54 +134,8 @@ function CreateItemModal({ isOpen, onClose }: CreateItemModalProps) {
       await handleCancel()
     } else {
       reset()
-      setModelFile(null)
       setIsItemStarted(false)
       onClose()
-    }
-  }
-
-  const handleModelFileChange = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    const file = event.target.files?.[0]
-    if (file) {
-      // Validate file extension
-      if (!file.name.toLowerCase().endsWith(".3mf")) {
-        showToast("Error", "Only .3mf files are allowed", "error")
-        event.target.value = ""
-        return
-      }
-
-      // Check if item is created before uploading
-      if (!createdItemId) {
-        showToast(
-          "Error",
-          "Please create the item first before uploading model",
-          "error",
-        )
-        event.target.value = ""
-        return
-      }
-
-      try {
-        // Upload the model file to the server
-        await modelsUploadModel({
-          body: { file },
-          path: {
-            item_id: createdItemId,
-            user_id: currentUser?.id?.toString() || "0",
-          },
-          throwOnError: true,
-        })
-
-        setModelFile(file)
-        setValue("model", file.name, { shouldDirty: true })
-        showToast("Success", "Model file uploaded successfully", "success")
-      } catch (error) {
-        console.error("Error uploading model:", error)
-        showToast("Error", "Failed to upload model file", "error")
-        event.target.value = ""
-      }
     }
   }
 
@@ -225,7 +166,6 @@ function CreateItemModal({ isOpen, onClose }: CreateItemModalProps) {
             reset()
             setIsItemStarted(false)
             setCreatedItemId("")
-            setModelFile(null)
             imagesUploaderRef.current?.reset()
             onClose()
           },
@@ -288,50 +228,6 @@ function CreateItemModal({ isOpen, onClose }: CreateItemModalProps) {
                 <FormErrorMessage>
                   {errors.price.message as string}
                 </FormErrorMessage>
-              )}
-            </FormControl>
-
-            {/* Model File Upload */}
-            <FormControl mt={4}>
-              <FormLabel htmlFor="model">3D Model File (.3mf)</FormLabel>
-              <Box
-                opacity={!isItemStarted ? 0.6 : 1}
-                pointerEvents={!isItemStarted ? "none" : "auto"}
-              >
-                <Input
-                  id="model"
-                  type="file"
-                  accept=".3mf"
-                  onChange={handleModelFileChange}
-                  display="none"
-                />
-                <Button
-                  variant="primary"
-                  onClick={() => document.getElementById("model")?.click()}
-                  leftIcon={
-                    <Image
-                      src={uploadIcon}
-                      alt="upload"
-                      boxSize="20px"
-                      sx={{
-                        transition: "filter 0.2s ease",
-                        _groupHover: {
-                          filter:
-                            "brightness(0) saturate(100%) invert(47%) sepia(96%) saturate(1787%) hue-rotate(197deg) brightness(98%) contrast(101%)",
-                        },
-                      }}
-                    />
-                  }
-                  role="group"
-                  size="sm"
-                >
-                  {modelFile ? modelFile.name : "Upload 3MF File (.3mf)"}
-                </Button>
-              </Box>
-              {modelFile && (
-                <Text mt={2} fontSize="sm" color="green.500">
-                  ✓ File selected: {modelFile.name}
-                </Text>
               )}
             </FormControl>
 

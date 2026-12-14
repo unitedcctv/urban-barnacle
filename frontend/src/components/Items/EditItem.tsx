@@ -1,14 +1,11 @@
 import {
   Box,
   Button,
-  Flex,
   FormControl,
   FormErrorMessage,
   FormLabel,
   HStack,
-  Image,
   Input,
-  Text,
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
@@ -18,13 +15,9 @@ import type { UserPublic } from "../../client"
 import {
   imagesGetItemImages,
   itemsUpdateItem,
-  modelsDeleteModel,
-  modelsUploadModel,
 } from "../../client/sdk.gen"
 import type { ItemUpdate } from "../../client/types.gen"
 import useCustomToast from "../../hooks/useCustomToast"
-import deleteIcon from "../../theme/assets/icons/delete.svg"
-import uploadIcon from "../../theme/assets/icons/upload.svg"
 import { handleError } from "../../utils"
 
 import ImagesUploader from "../Common/ImagesUploader"
@@ -67,7 +60,6 @@ const EditItem = ({
   const originalValues = {
     title: item?.title || "",
     description: item?.description || "",
-    model: item?.model || "",
     price: item?.price ?? 0,
     images: imagesString,
   }
@@ -75,9 +67,6 @@ const EditItem = ({
   const [originalImages, setOriginalImages] = useState<string>("")
   const [currentImages, setCurrentImages] = useState<string>("")
   const [imagesDeleted, setImagesDeleted] = useState(false)
-  const [currentModel, setCurrentModel] = useState<string | null>(null)
-  const [modelFile, setModelFile] = useState<File | null>(null)
-  const [modelDeleted, setModelDeleted] = useState(false)
   const [hasChanges, setHasChanges] = useState(false)
 
   const {
@@ -95,7 +84,6 @@ const EditItem = ({
       owner_id: item?.owner_id || currentUser?.id,
       title: item?.title,
       description: item?.description || "",
-      model: item?.model || "",
       price: item?.price ?? 0,
       images: imagesString,
     },
@@ -109,24 +97,16 @@ const EditItem = ({
     setOriginalImages(imagesString)
     setCurrentImages(imagesString)
     setImagesDeleted(false)
+  }, [imagesString])
 
-    // Initialize model state
-    setCurrentModel(item.model || null)
-    setModelFile(null)
-    setModelDeleted(false)
-  }, [imagesString, item.model])
-
-  // Check for changes whenever form values, images, or model change
+  // Check for changes whenever form values or images change
   useEffect(() => {
     const formHasChanges =
       (watchedValues.title || "") !== originalValues.title ||
       (watchedValues.description || "") !== originalValues.description ||
-      (watchedValues.model || "") !== originalValues.model ||
       Number(watchedValues.price ?? 0) !== originalValues.price ||
       currentImages !== originalImages ||
-      imagesDeleted ||
-      modelDeleted ||
-      modelFile !== null
+      imagesDeleted
 
     setHasChanges(formHasChanges)
   }, [
@@ -134,8 +114,6 @@ const EditItem = ({
     currentImages,
     originalImages,
     imagesDeleted,
-    modelDeleted,
-    modelFile,
     originalValues,
   ])
 
@@ -164,67 +142,6 @@ const EditItem = ({
     // Track if images were deleted
     if (urls !== originalImages) {
       setImagesDeleted(originalImages !== "" && urls === "")
-    }
-  }
-
-  // Model management handlers
-  const handleModelUpload = async (
-    event: React.ChangeEvent<HTMLInputElement>,
-  ) => {
-    const file = event.target.files?.[0]
-    if (file) {
-      // Validate file extension
-      if (!file.name.toLowerCase().endsWith(".3mf")) {
-        showToast("Error", "Only .3mf files are allowed", "error")
-        event.target.value = ""
-        return
-      }
-
-      try {
-        // Upload the model file to the server
-        await modelsUploadModel({
-          body: { file },
-          path: {
-            item_id: item?.id || "",
-            user_id: currentUser?.id?.toString() || "0",
-          },
-          throwOnError: true,
-        })
-
-        setModelFile(file)
-        setCurrentModel(file.name)
-        setModelDeleted(false)
-        setValue("model", file.name, { shouldDirty: true })
-        showToast("Success", "Model file uploaded successfully", "success")
-      } catch (error) {
-        console.error("Error uploading model:", error)
-        showToast("Error", "Failed to upload model file", "error")
-        event.target.value = ""
-      }
-    }
-  }
-
-  const handleModelDelete = async () => {
-    if (!item?.id || !currentModel) return
-
-    try {
-      await modelsDeleteModel({
-        path: {
-          item_id: item.id,
-          user_id: currentUser?.id?.toString() || "0",
-          file_name: currentModel,
-        },
-        throwOnError: true,
-      })
-
-      setCurrentModel(null)
-      setModelFile(null)
-      setModelDeleted(true)
-      setValue("model", "", { shouldDirty: true })
-      showToast("Success", "Model file deleted successfully", "success")
-    } catch (error) {
-      console.error("Error deleting model:", error)
-      showToast("Error", "Failed to delete model file", "error")
     }
   }
 
@@ -278,85 +195,6 @@ const EditItem = ({
         />
         {errors.price && (
           <FormErrorMessage>{errors.price.message}</FormErrorMessage>
-        )}
-      </FormControl>
-
-      <FormControl mt={4}>
-        <FormLabel>Model (.3mf file)</FormLabel>
-        {currentModel && !modelDeleted ? (
-          <Box>
-            <HStack spacing={4} align="center">
-              <Text fontSize="sm" color="green.500">
-                ✓ {currentModel}
-              </Text>
-              <Flex
-                cursor="pointer"
-                onClick={handleModelDelete}
-                w="24px"
-                h="24px"
-              >
-                <img
-                  src={deleteIcon}
-                  alt="delete"
-                  className="hover-icon"
-                  style={{
-                    width: "24px",
-                    height: "24px",
-                    display: "block",
-                    opacity: "0.6",
-                    transition: "all 0.2s ease",
-                    filter:
-                      "brightness(0) saturate(100%) invert(27%) sepia(51%) saturate(2878%) hue-rotate(346deg) brightness(104%) contrast(97%)",
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.opacity = "1"
-                    e.currentTarget.style.transform = "scale(1.15)"
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.opacity = "0.6"
-                    e.currentTarget.style.transform = "scale(1)"
-                  }}
-                  onMouseDown={(e) =>
-                    (e.currentTarget.style.transform = "scale(1.05)")
-                  }
-                  onMouseUp={(e) =>
-                    (e.currentTarget.style.transform = "scale(1.15)")
-                  }
-                />
-              </Flex>
-            </HStack>
-          </Box>
-        ) : (
-          <Box>
-            <Input
-              type="file"
-              accept=".3mf"
-              onChange={handleModelUpload}
-              display="none"
-              id="model-upload"
-            />
-            <Button
-              variant="primary"
-              onClick={() => document.getElementById("model-upload")?.click()}
-              leftIcon={
-                <Image
-                  src={uploadIcon}
-                  alt="upload"
-                  boxSize="20px"
-                  sx={{
-                    transition: "filter 0.2s ease",
-                    _groupHover: {
-                      filter:
-                        "brightness(0) saturate(100%) invert(47%) sepia(96%) saturate(1787%) hue-rotate(197deg) brightness(98%) contrast(101%)",
-                    },
-                  }}
-                />
-              }
-              role="group"
-            >
-              Upload 3MF File (.3mf)
-            </Button>
-          </Box>
         )}
       </FormControl>
 

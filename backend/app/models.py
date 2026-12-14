@@ -76,7 +76,6 @@ class ItemBase(SQLModel):
     title: str = Field(min_length=1, max_length=255)
     description: Optional[str] = Field(default=None, max_length=255)
     images: Optional[str] = Field(default=None)  # Store as comma-separated string
-    model: Optional[str] = Field(default=None)
     certificate: Optional[str] = Field(default=None)
     price: float = Field(default=0.0, ge=0)  # Price in EUR
     is_sold: bool = Field(default=False)
@@ -155,7 +154,6 @@ class ItemPublic(ItemBase):
             title=item.title,
             description=item.description,
             images=item.images,
-            model=item.model,
             certificate=item.certificate,
             price=item.price,
             is_sold=item.is_sold,
