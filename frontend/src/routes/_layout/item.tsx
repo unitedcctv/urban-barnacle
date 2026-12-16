@@ -224,6 +224,14 @@ function Item({ item: propItem }: { item: ItemPublic }) {
             {/* Title and Description Section */}
             <VStack align="start" spacing={4}>
               <Heading size="xl">{currentItem?.title}</Heading>
+              {currentItem?.subheadings?.map(
+                (s: { text?: string }, i: number) =>
+                  s.text ? (
+                    <Heading as="h3" size="md" key={i} color={subtle}>
+                      {s.text}
+                    </Heading>
+                  ) : null,
+              )}
               {verified === "true" && (
                 <HStack spacing={3}>
                   <Badge

@@ -250,6 +250,7 @@ export type {
   ItemsReadMyItemsErrors,
   ItemsReadMyItemsResponse,
   ItemsReadMyItemsResponses,
+  ItemSubheading,
   ItemsUpdateItemData,
   ItemsUpdateItemError,
   ItemsUpdateItemErrors,

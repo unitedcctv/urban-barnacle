@@ -14,6 +14,10 @@ const ItemCard = ({ item }: { item: ItemPublic }) => {
     }
   }, [item.image_urls])
 
+  const cardSubheading = item.subheadings?.find(
+    (s) => s.show_on_card && s.text,
+  )
+
   const handleEditItem = (item: ItemPublic) => {
     navigate({
       to: "/item",
@@ -44,6 +48,11 @@ const ItemCard = ({ item }: { item: ItemPublic }) => {
         <Heading size="md" noOfLines={1}>
           {item.title}
         </Heading>
+        {cardSubheading && (
+          <Text fontSize="sm" color="gray.600" noOfLines={1}>
+            {cardSubheading.text}
+          </Text>
+        )}
         {item.is_sold ? (
           <Text fontSize="sm" fontWeight="bold" color="red.500">
             Sold

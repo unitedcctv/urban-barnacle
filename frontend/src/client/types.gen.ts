@@ -632,6 +632,10 @@ export type ItemCreate = {
    */
   description?: string | null
   /**
+   * Subheadings
+   */
+  subheadings?: Array<ItemSubheading>
+  /**
    * Images
    */
   images?: string | null
@@ -673,6 +677,10 @@ export type ItemPublic = {
    * Description
    */
   description?: string | null
+  /**
+   * Subheadings
+   */
+  subheadings?: Array<ItemSubheading>
   /**
    * Images
    */
@@ -728,6 +736,20 @@ export type ItemReorderRequest = {
 }
 
 /**
+ * ItemSubheading
+ */
+export type ItemSubheading = {
+  /**
+   * Text
+   */
+  text?: string
+  /**
+   * Show On Card
+   */
+  show_on_card?: boolean
+}
+
+/**
  * ItemUpdate
  */
 export type ItemUpdate = {
@@ -739,6 +761,10 @@ export type ItemUpdate = {
    * Description
    */
   description?: string | null
+  /**
+   * Subheadings
+   */
+  subheadings?: Array<ItemSubheading>
   /**
    * Images
    */

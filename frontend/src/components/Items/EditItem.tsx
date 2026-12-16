@@ -1,12 +1,20 @@
 import {
+  AddIcon,
+  CloseIcon,
+  ViewIcon,
+  ViewOffIcon,
+} from "@chakra-ui/icons"
+import {
   Box,
   Button,
   FormControl,
   FormErrorMessage,
   FormLabel,
   HStack,
+  IconButton,
   Input,
   Textarea,
+  VStack,
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
@@ -17,11 +25,21 @@ import {
   imagesGetItemImages,
   itemsUpdateItem,
 } from "../../client/sdk.gen"
-import type { ItemUpdate } from "../../client/types.gen"
+import type { ItemSubheading, ItemUpdate } from "../../client/types.gen"
 import useCustomToast from "../../hooks/useCustomToast"
 import { handleError } from "../../utils"
 
 import ImagesUploader from "../Common/ImagesUploader"
+
+// Normalise stored subheadings (older rows may hold plain strings)
+const toSubheadings = (list: unknown): ItemSubheading[] =>
+  Array.isArray(list)
+    ? list.map((s) =>
+        typeof s === "string"
+          ? { text: s, show_on_card: false }
+          : (s as ItemSubheading),
+      )
+    : []
 
 const EditItem = ({
   item,
@@ -58,16 +76,20 @@ const EditItem = ({
   // Store original values for comparison
   // Convert image_urls array to comma-separated string for backward compatibility
   const imagesString = item?.image_urls?.join(",") || ""
+  const originalSubheadings = toSubheadings(item?.subheadings)
   const originalValues = {
     title: item?.title || "",
     description: item?.description || "",
     price: item?.price ?? 0,
     images: imagesString,
+    subheadings: originalSubheadings,
   }
 
   const [originalImages, setOriginalImages] = useState<string>("")
   const [currentImages, setCurrentImages] = useState<string>("")
   const [imagesDeleted, setImagesDeleted] = useState(false)
+  const [subheadings, setSubheadings] =
+    useState<ItemSubheading[]>(originalSubheadings)
   const [hasChanges, setHasChanges] = useState(false)
 
   const {
@@ -86,6 +108,7 @@ const EditItem = ({
       owner_id: item?.owner_id || currentUser?.id,
       title: item?.title,
       description: item?.description || "",
+      subheadings: originalSubheadings,
       price: item?.price ?? 0,
       images: imagesString,
     },
@@ -108,12 +131,13 @@ const EditItem = ({
     autosizeTextarea(descriptionEl.current)
   }, [watchedValues.description])
 
-  // Initialize images state
+  // Initialize images and subheadings state
   useEffect(() => {
     setOriginalImages(imagesString)
     setCurrentImages(imagesString)
     setImagesDeleted(false)
-  }, [imagesString])
+    setSubheadings(toSubheadings(item?.subheadings))
+  }, [imagesString, item?.subheadings])
 
   // Check for changes whenever form values or images change
   useEffect(() => {
@@ -122,7 +146,8 @@ const EditItem = ({
       (watchedValues.description || "") !== originalValues.description ||
       Number(watchedValues.price ?? 0) !== originalValues.price ||
       currentImages !== originalImages ||
-      imagesDeleted
+      imagesDeleted ||
+      JSON.stringify(subheadings) !== JSON.stringify(originalSubheadings)
 
     setHasChanges(formHasChanges)
   }, [
@@ -130,6 +155,8 @@ const EditItem = ({
     currentImages,
     originalImages,
     imagesDeleted,
+    subheadings,
+    originalSubheadings,
     originalValues,
   ])
 
@@ -161,6 +188,33 @@ const EditItem = ({
     }
   }
 
+  const updateSubheadings = (next: ItemSubheading[]) => {
+    setSubheadings(next)
+    setValue("subheadings", next, { shouldDirty: true })
+  }
+
+  const addSubheading = () =>
+    updateSubheadings([...subheadings, { text: "", show_on_card: false }])
+
+  const removeSubheading = (index: number) =>
+    updateSubheadings(subheadings.filter((_, i) => i !== index))
+
+  const changeSubheading = (index: number, value: string) =>
+    updateSubheadings(
+      subheadings.map((heading, i) =>
+        i === index ? { ...heading, text: value } : heading,
+      ),
+    )
+
+  const toggleSubheadingOnCard = (index: number) =>
+    updateSubheadings(
+      subheadings.map((heading, i) =>
+        i === index
+          ? { ...heading, show_on_card: !heading.show_on_card }
+          : heading,
+      ),
+    )
+
   const onSubmit: SubmitHandler<ItemUpdate> = (data) => {
     const updatedData = {
       ...data,
@@ -185,6 +239,55 @@ const EditItem = ({
         {errors.title && (
           <FormErrorMessage>{errors.title.message}</FormErrorMessage>
         )}
+      </FormControl>
+
+      <FormControl mt={4}>
+        <FormLabel>Sub headings</FormLabel>
+        <VStack align="stretch" spacing={2}>
+          {subheadings.map((heading, index) => (
+            <HStack key={index} spacing={2}>
+              <Input
+                value={heading.text}
+                placeholder="Sub heading"
+                onChange={(e) => changeSubheading(index, e.target.value)}
+              />
+              <IconButton
+                aria-label={
+                  heading.show_on_card
+                    ? "Hide on item card"
+                    : "Show on item card"
+                }
+                title={
+                  heading.show_on_card
+                    ? "Shown on item card"
+                    : "Hidden on item card"
+                }
+                icon={heading.show_on_card ? <ViewIcon /> : <ViewOffIcon />}
+                size="sm"
+                variant="ghost"
+                colorScheme={heading.show_on_card ? "blue" : undefined}
+                onClick={() => toggleSubheadingOnCard(index)}
+              />
+              <IconButton
+                aria-label="Remove sub heading"
+                icon={<CloseIcon />}
+                size="sm"
+                variant="ghost"
+                onClick={() => removeSubheading(index)}
+              />
+            </HStack>
+          ))}
+        </VStack>
+        <Button
+          mt={2}
+          size="sm"
+          variant="outline"
+          leftIcon={<AddIcon />}
+          onClick={addSubheading}
+          type="button"
+        >
+          Add sub heading
+        </Button>
       </FormControl>
 
       <FormControl mt={4}>

@@ -1073,6 +1073,13 @@ export const ItemCreateSchema = {
       ],
       title: "Description",
     },
+    subheadings: {
+      items: {
+        $ref: "#/components/schemas/ItemSubheading",
+      },
+      type: "array",
+      title: "Subheadings",
+    },
     images: {
       anyOf: [
         {
@@ -1152,6 +1159,13 @@ export const ItemPublicSchema = {
         },
       ],
       title: "Description",
+    },
+    subheadings: {
+      items: {
+        $ref: "#/components/schemas/ItemSubheading",
+      },
+      type: "array",
+      title: "Subheadings",
     },
     images: {
       anyOf: [
@@ -1249,6 +1263,23 @@ export const ItemReorderRequestSchema = {
   description: "Request body for reordering items.",
 } as const
 
+export const ItemSubheadingSchema = {
+  properties: {
+    text: {
+      type: "string",
+      title: "Text",
+      default: "",
+    },
+    show_on_card: {
+      type: "boolean",
+      title: "Show On Card",
+      default: false,
+    },
+  },
+  type: "object",
+  title: "ItemSubheading",
+} as const
+
 export const ItemUpdateSchema = {
   properties: {
     title: {
@@ -1274,6 +1305,13 @@ export const ItemUpdateSchema = {
         },
       ],
       title: "Description",
+    },
+    subheadings: {
+      items: {
+        $ref: "#/components/schemas/ItemSubheading",
+      },
+      type: "array",
+      title: "Subheadings",
     },
     images: {
       anyOf: [

@@ -125,6 +125,13 @@ export default function Home() {
                 <Heading size="md" mb={2}>
                   {item.title ?? "Parallax Title"}
                 </Heading>
+                {item.subheadings?.map((s, i) =>
+                  s.text ? (
+                    <Text key={i} fontWeight="semibold">
+                      {s.text}
+                    </Text>
+                  ) : null,
+                )}
                 <Text>{item.description}</Text>
               </Box>
             </Flex>

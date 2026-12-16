@@ -71,10 +71,18 @@ class UsersPublic(SQLModel):
     count: int
 
 
+class ItemSubheading(SQLModel):
+    text: str = ""
+    show_on_card: bool = False
+
+
 # Shared properties
 class ItemBase(SQLModel):
     title: str = Field(min_length=1, max_length=255)
     description: Optional[str] = Field(default=None)
+    subheadings: list[ItemSubheading] = Field(
+        default_factory=list, sa_column=Column(JSON)
+    )
     images: Optional[str] = Field(default=None)  # Store as comma-separated string
     certificate: Optional[str] = Field(default=None)
     price: float = Field(default=0.0, ge=0)  # Price in EUR
@@ -153,6 +161,7 @@ class ItemPublic(ItemBase):
             owner_id=item.owner_id,
             title=item.title,
             description=item.description,
+            subheadings=item.subheadings or [],
             images=item.images,
             certificate=item.certificate,
             price=item.price,
