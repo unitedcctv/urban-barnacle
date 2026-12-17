@@ -2,7 +2,6 @@ import { Container } from "@chakra-ui/react"
 import { createFileRoute, notFound } from "@tanstack/react-router"
 import type { StoolColourPublic } from "../../client"
 import StoolColourPicker from "../../components/Items/StoolColourPicker"
-import { splashStool } from "../../components/Items/stoolDesigns"
 
 // A local image proof, available without a product ID or a running backend.
 export const Route = createFileRoute("/_layout/stool-preview")({
@@ -31,7 +30,25 @@ const samples: StoolColourPublic[] = [
 function StoolPreview() {
   return (
     <Container maxW="container.lg" py={8}>
-      <StoolColourPicker design={splashStool} samplePalette={samples} />
+      <StoolColourPicker
+        sample
+        config={{
+          version: 0,
+          width: 380,
+          height: 684,
+          original_url: "/assets/stools/splash/original.png",
+          fixed_url: "/assets/stools/splash/details.png",
+          shadows_url: "/assets/stools/splash/shadows.png",
+          highlights_url: "/assets/stools/splash/highlights.png",
+          regions: ["Top", "Body", "Pattern"].map((label, index) => ({
+            id: label.toLowerCase(),
+            label,
+            mask_url: `/assets/stools/splash/${label.toLowerCase()}.png`,
+            palette: samples,
+            default_filament_id: samples[index].id,
+          })),
+        }}
+      />
     </Container>
   )
 }

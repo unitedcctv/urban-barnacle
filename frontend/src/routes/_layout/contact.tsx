@@ -35,6 +35,7 @@ import {
 } from "react-icons/fa"
 
 import { type ContactEnquiryCreate, enquiriesSubmitEnquiry } from "../../client"
+import { readEnquiry } from "../../components/Items/colourPicker"
 import useCustomToast from "../../hooks/useCustomToast"
 import { emailPattern } from "../../utils"
 
@@ -47,15 +48,24 @@ export const Route = createFileRoute("/_layout/contact")({
       typeof search.message === "string"
         ? search.message.slice(0, 5000)
         : undefined,
+    draft:
+      typeof search.draft === "string" ? search.draft.slice(0, 36) : undefined,
   }),
 })
 
 function Contact() {
   const search = useSearch({ from: Route.id })
-  const { subject = "", message } = search as {
+  const {
+    subject = "",
+    message: queryMessage,
+    draft,
+  } = search as {
     subject?: string
     message?: string
+    draft?: string
   }
+  const handoff = draft ? readEnquiry(draft) : {}
+  const message = handoff.message ?? queryMessage
   const {
     register,
     handleSubmit,
@@ -96,6 +106,7 @@ function Contact() {
   })
 
   const onSubmit: SubmitHandler<ContactEnquiryCreate> = (data) => {
+    if (handoff.error) return
     mutation.mutate(data)
   }
 
@@ -167,6 +178,12 @@ function Contact() {
 
         <Box as="form" onSubmit={handleSubmit(onSubmit)} w="100%" maxW="xl">
           <VStack spacing={4} align="stretch">
+            {handoff.error && (
+              <Alert status="error">
+                <AlertIcon />
+                {handoff.error}
+              </Alert>
+            )}
             {pendingPrefill && (
               <Alert status="info">
                 <AlertIcon />
@@ -278,6 +295,7 @@ function Contact() {
               variant="primary"
               type="submit"
               isLoading={mutation.isPending}
+              isDisabled={!!handoff.error}
               loadingText="Sending…"
               alignSelf="flex-start"
               w={{ base: "100%", sm: "auto" }}

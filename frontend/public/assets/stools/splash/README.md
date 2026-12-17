@@ -1,5 +1,8 @@
 # Splash stool image treatment
 
+These files support the development proof only. Use the item colour picker
+editor to prepare and publish real products; no static asset rebuild is needed.
+
 The source is the user-supplied photograph, retained as `original.png`.
 `top.png`, `body.png` and `pattern.png` are alpha masks in a shared 380 × 684
 coordinate space. `shadows.png` and `highlights.png` contain neutral lighting;

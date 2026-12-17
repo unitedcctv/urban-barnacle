@@ -25,6 +25,7 @@ import { Route as LayoutPrivacyImport } from './routes/_layout/privacy'
 import { Route as LayoutPopUpShopImport } from './routes/_layout/pop-up-shop'
 import { Route as LayoutLogsImport } from './routes/_layout/logs'
 import { Route as LayoutItemsImport } from './routes/_layout/items'
+import { Route as LayoutItemColoursImport } from './routes/_layout/item-colours'
 import { Route as LayoutItemImport } from './routes/_layout/item'
 import { Route as LayoutImpressumImport } from './routes/_layout/impressum'
 import { Route as LayoutFindUsImport } from './routes/_layout/find-us'
@@ -104,6 +105,11 @@ const LayoutLogsRoute = LayoutLogsImport.update({
 
 const LayoutItemsRoute = LayoutItemsImport.update({
   path: '/items',
+  getParentRoute: () => LayoutRoute,
+} as any)
+
+const LayoutItemColoursRoute = LayoutItemColoursImport.update({
+  path: '/item-colours',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -200,6 +206,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutItemImport
       parentRoute: typeof LayoutImport
     }
+    '/_layout/item-colours': {
+      preLoaderRoute: typeof LayoutItemColoursImport
+      parentRoute: typeof LayoutImport
+    }
     '/_layout/items': {
       preLoaderRoute: typeof LayoutItemsImport
       parentRoute: typeof LayoutImport
@@ -262,6 +272,7 @@ export const routeTree = rootRoute.addChildren([
     LayoutFindUsRoute,
     LayoutImpressumRoute,
     LayoutItemRoute,
+    LayoutItemColoursRoute,
     LayoutItemsRoute,
     LayoutLogsRoute,
     LayoutPopUpShopRoute,

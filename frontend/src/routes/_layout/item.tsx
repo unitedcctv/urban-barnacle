@@ -31,9 +31,9 @@ import {
 import EditItem from "../../components/Items/EditItem.tsx"
 import StoolColourPicker from "../../components/Items/StoolColourPicker"
 import {
-  stoolDesignForItem,
-  stoolEnquiryMessage,
-} from "../../components/Items/stoolDesigns"
+  enquiryMessage,
+  storeEnquiry,
+} from "../../components/Items/colourPicker"
 import { useCart } from "../../context/CartContext"
 import useCustomToast from "../../hooks/useCustomToast"
 
@@ -55,7 +55,7 @@ function Item({ item: propItem }: { item: ItemPublic }) {
   let itemData: any = propItem
 
   // Fetch item if itemId exists
-  const { data, refetch } = useQuery({
+  const { data, refetch, isError } = useQuery({
     queryKey: ["item", itemId],
     queryFn: () =>
       itemsReadItem({ path: { id: itemId }, throwOnError: true }),
@@ -152,30 +152,28 @@ function Item({ item: propItem }: { item: ItemPublic }) {
 
   // Get the actual item data
   const currentItem = itemData?.item || itemData
-  const stoolDesign = currentItem?.id
-    ? stoolDesignForItem(currentItem.id)
-    : undefined
+  const stoolDesign = itemData?.colour_picker
 
   // Color mode values
   const cardBg = useColorModeValue("ui.white", "ui.dark")
   const subtle = useColorModeValue("gray.600", "gray.400")
+  if (isError) return <Container py={8}>Couldn't load this item. <Button onClick={() => refetch()}>Try again</Button></Container>
 
   return (
     <Container maxW="container.lg" py={8}>
       <VStack spacing={8} w="full">
         {stoolDesign && (
           <StoolColourPicker
-            key={currentItem.id}
-            design={stoolDesign}
-            onEnquire={(colours) =>
-              navigate({
-                to: "/contact",
-                search: {
-                  subject: currentItem.title.slice(0, 255),
-                  message: stoolEnquiryMessage(currentItem, colours),
-                },
-              })
-            }
+            key={`${currentItem.id}-${stoolDesign.version}`}
+            config={stoolDesign}
+            onEnquire={(colours) => {
+              try {
+                const draft = storeEnquiry(enquiryMessage(currentItem, stoolDesign, colours))
+                navigate({ to: "/contact", search: { subject: currentItem.title.slice(0, 255), draft } })
+              } catch (error) {
+                showToast("Enquiry", (error as Error).message, "error")
+              }
+            }}
           />
         )}
         {/* Item Images Carousel */}
@@ -335,6 +333,7 @@ function Item({ item: propItem }: { item: ItemPublic }) {
           <ModalBody>
             {currentItem && (
               <EditItem
+                hasPicker={itemData.has_colour_picker}
                 item={currentItem}
                 onSuccess={handleEditSuccess}
                 onDelete={handleDelete}

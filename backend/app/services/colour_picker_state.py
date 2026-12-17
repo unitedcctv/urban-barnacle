@@ -12,6 +12,7 @@ from app.colour_picker_models import (
     Asset, ColourOption, ColourPickerPublic, Draft, DraftResponse, Published,
     PublicRegion,
 )
+from app.core.db import engine
 from app.core.storage import delete_picker_asset
 from app.models import ColourPickerGarbage, Filament, Item, ItemColourPicker, User
 from app.services.colour_picker import fingerprint
@@ -62,7 +63,9 @@ def queue_cleanup(session: Session, keys: list[str]) -> None:
 
 
 def drain_cleanup(session: Session, limit: int = 30) -> None:
-    for garbage in session.exec(select(ColourPickerGarbage).limit(limit)).all():
+    for garbage in session.exec(
+        select(ColourPickerGarbage).limit(limit).with_for_update(skip_locked=True)
+    ).all():
         try:
             delete_picker_asset(garbage.key)
         except Exception:
@@ -70,6 +73,11 @@ def drain_cleanup(session: Session, limit: int = 30) -> None:
         else:
             session.delete(garbage)
     session.commit()
+
+
+def run_cleanup() -> None:
+    with Session(engine) as session:
+        drain_cleanup(session)
 
 
 def public_picker(session: Session, document: Published | None) -> ColourPickerPublic | None:

@@ -1,16 +1,17 @@
 import logging
 import uuid
+from datetime import datetime, timezone
+from threading import BoundedSemaphore
 
 from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, UploadFile
 from fastapi.responses import Response
-from sqlmodel import Session, select
+from sqlmodel import select
 
 from app.api.deps import CurrentUser, SessionDep
 from app.colour_picker_models import (
     Draft, DraftResponse, GallerySourceRequest, Generated, Published,
     RevisionRequest, SaveDraftRequest, Source,
 )
-from app.core.db import engine
 from app.core.storage import (
     gallery_raster_key, picker_asset, read_managed_raster, write_picker_asset,
 )
@@ -19,17 +20,14 @@ from app.services.colour_picker import (
     MAX_BYTES, default_recipe, extract, fingerprint, normalize_source,
 )
 from app.services.colour_picker_state import (
-    draft_response, drain_cleanup, editor_item, public_picker, queue_cleanup,
+    draft_response, editor_item, public_picker, queue_cleanup, run_cleanup as cleanup,
     row_assets, save_row,
 )
 
 router = APIRouter(prefix="/items/{item_id}/colour-picker", tags=["colour-pickers"])
 logger = logging.getLogger(__name__)
-
-
-def cleanup() -> None:
-    with Session(engine) as session:
-        drain_cleanup(session)
+# Limit peak raster memory per worker without tying up threads waiting for a slot.
+processing = BoundedSemaphore(1)
 
 
 def locked_row(session, item_id, user, revision) -> ItemColourPicker:
@@ -50,18 +48,26 @@ def failed_assets(session, created) -> None:
 
 
 @router.get("/draft", response_model=DraftResponse)
-def read_draft(item_id: uuid.UUID, session: SessionDep, current_user: CurrentUser):
+def read_draft(
+    item_id: uuid.UUID, session: SessionDep, current_user: CurrentUser,
+    background_tasks: BackgroundTasks,
+):
     editor_item(session, item_id, current_user)
+    background_tasks.add_task(cleanup)
     return draft_response(session, session.get(ItemColourPicker, item_id))
 
 
 def replace_source(item_id, revision, content, session, user, tasks):
     row = locked_row(session, item_id, user, revision)
     session.commit()  # Do not hold an item lock during image processing/storage I/O.
+    if not processing.acquire(blocking=False):
+        raise HTTPException(503, "Image processing is busy. Please retry shortly.")
     try:
         png, width, height, needs_outline = normalize_source(content)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
+    finally:
+        processing.release()
     asset = picker_asset(uuid.uuid4())
     try:
         write_picker_asset(asset, png)
@@ -158,6 +164,8 @@ def generate(
         raise HTTPException(409, "Upload a source image first.")
     draft = Draft.model_validate(row.draft)
     session.commit()
+    if not processing.acquire(blocking=False):
+        raise HTTPException(503, "Image processing is busy. Please retry shortly.")
     try:
         result = extract(
             read_managed_raster(draft.source.asset.key), draft.recipe,
@@ -165,6 +173,8 @@ def generate(
         )
     except (ValueError, OSError) as error:
         raise HTTPException(422, str(error)) from error
+    finally:
+        processing.release()
     created = []
     output = {}
     try:
@@ -209,6 +219,7 @@ def publish(
     if any(draft.generated.coverage[r.id] < 0.0001 for r in draft.recipe.regions):
         raise HTTPException(422, "Every editable region needs a non-empty mask.")
     published = Published(
+        published_at=datetime.now(timezone.utc),
         version=row.revision + 1, source=draft.source,
         regions=draft.recipe.regions, generated=draft.generated,
     )

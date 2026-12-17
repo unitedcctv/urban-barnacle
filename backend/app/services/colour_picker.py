@@ -74,13 +74,15 @@ def fingerprint(source_id: str, recipe: Recipe) -> str:
             region.pop(key)
     settings.pop("logo_reviewed")
     return hashlib.sha256(
-        json.dumps([2, source_id, settings], sort_keys=True).encode()
+        json.dumps([3, source_id, settings], sort_keys=True).encode()
     ).hexdigest()
 
 
 def _distances(rgb: np.ndarray, samples: list[Point]) -> np.ndarray:
     """Hue/chroma for pigments, brightness for neutral samples."""
     height, width = rgb.shape[:2]
+    if not samples:
+        return np.full((height, width), np.inf, dtype=np.float32)
     maximum = rgb.max(axis=2)
     minimum = rgb.min(axis=2)
     saturation = (maximum - minimum) / np.maximum(maximum, 0.01)
@@ -117,8 +119,8 @@ def extract(content: bytes, recipe: Recipe, needs_outline: bool = False) -> dict
             fill=255,
         )
         alpha *= np.asarray(outline, dtype=np.float32) / 255
-    yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
-    x, y = xx / max(width - 1, 1), yy / max(height - 1, 1)
+    x = np.linspace(0, 1, width, dtype=np.float32)[None, :]
+    y = np.linspace(0, 1, height, dtype=np.float32)[:, None]
     left, middle, right = recipe.boundary
     curve = left * 2 * (x - 0.5) * (x - 1) - middle * 4 * x * (x - 1) + right * 2 * x * (x - 0.5)
     zones = {"top": y <= curve, "body": y > curve, "all": alpha > 0}
@@ -132,6 +134,7 @@ def extract(content: bytes, recipe: Recipe, needs_outline: bool = False) -> dict
         eligible = zones[region.zone] & (alpha > 0) & (score <= 1) & (score < best)
         labels[eligible] = index
         best[eligible] = score[eligible]
+    del zones, best, score, eligible
     x0, y0, x1, y1 = recipe.logo_bounds
     protected = (
         (x >= x0) & (x <= x1) & (y >= y0) & (y <= y1) &
@@ -159,15 +162,18 @@ def extract(content: bytes, recipe: Recipe, needs_outline: bool = False) -> dict
 
     # Feather editable boundaries slightly. Restore protection exactly afterward.
     weights = []
+    total = np.zeros_like(alpha)
     for index in range(len(recipe.regions)):
         mask = Image.fromarray(((labels == index) * 255).astype(np.uint8))
         weight = np.asarray(mask.filter(ImageFilter.GaussianBlur(0.35)), dtype=np.float32) / 255
         weight[protected] = 0
         weights.append(weight)
-    total = np.sum(weights, axis=0)
+        total += weight
     normalizer = np.maximum(total, 1)
-    weights = [weight / normalizer for weight in weights]
-    total = np.sum(weights, axis=0)
+    for weight in weights:
+        weight /= normalizer
+    np.minimum(total, 1, out=total)
+    del normalizer
     files = {}
     brightness = rgb.max(axis=2)
     shadow = np.zeros_like(alpha)
@@ -182,13 +188,13 @@ def extract(content: bytes, recipe: Recipe, needs_outline: bool = False) -> dict
         files[region.id] = png_bytes(Image.fromarray(mask))
         values = brightness[(weight > 0.7) & (alpha > 0.5)]
         if values.size:
-            reference = max(float(np.percentile(values, 85)), 0.04)
-            shadow += weight * np.clip(1 - brightness / reference, 0, 1)
+            reference = float(np.percentile(values, 85))
+            shadow += weight * np.clip((reference - brightness) / max(reference, 0.04), 0, 1)
             highlight += weight * np.clip(
                 (brightness - reference) / max(1 - reference, 0.05), 0, 1
             ) * 0.35
     fixed = np.round(rgba * 255).astype(np.uint8)
-    fixed[..., 3] = np.round(alpha * (1 - total) * 255).astype(np.uint8)
+    fixed[..., 3] = np.round((rgba[..., 3] - alpha * total) * 255).clip(0, 255).astype(np.uint8)
     files["fixed"] = png_bytes(Image.fromarray(fixed))
     for name, values, colour in (("shadows", shadow, 0), ("highlights", highlight, 255)):
         layer = np.full((height, width, 4), colour, dtype=np.uint8)

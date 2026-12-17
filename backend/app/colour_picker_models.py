@@ -1,6 +1,7 @@
 """Validated editor recipes and public manifests; independent of database models."""
 
 import uuid
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -56,7 +57,7 @@ class Recipe(PickerModel):
         if x0 >= x1 or y0 >= y1:
             raise ValueError("Logo bounds must have positive width and height.")
         ids = [region.id for region in self.regions]
-        if len(ids) != len(set(ids)) or {"fixed", "protect"} & set(ids):
+        if len(ids) != len(set(ids)) or {"fixed", "protect", "shadows", "highlights"} & set(ids):
             raise ValueError("Region IDs must be unique and cannot be reserved names.")
         if any(stroke.target not in {*ids, "fixed", "protect"} for stroke in self.strokes):
             raise ValueError("Brush strokes must reference an existing region.")
@@ -97,6 +98,7 @@ class Draft(PickerModel):
 
 
 class Published(PickerModel):
+    published_at: datetime | None = None
     version: int
     source: Source
     regions: list[Region]

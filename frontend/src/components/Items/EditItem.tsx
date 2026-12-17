@@ -17,6 +17,7 @@ import {
   VStack,
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 import type { ItemPublic } from "../../client"
@@ -42,17 +43,20 @@ const toSubheadings = (list: unknown): ItemSubheading[] =>
     : []
 
 const EditItem = ({
+  hasPicker,
   item,
   onSuccess,
   onDelete,
   buttonsDisabled,
 }: {
+  hasPicker?: boolean
   item: ItemPublic
   onSuccess: () => void
   onDelete?: () => Promise<void>
   buttonsDisabled?: boolean
 }) => {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const currentUser = queryClient.getQueryData<UserPublic>(["currentUser"])
   const showToast = useCustomToast()
 
@@ -334,6 +338,13 @@ const EditItem = ({
           onImagesChange={handleImagesChange}
         />
       </FormControl>
+      <Button mt={4} variant="outline" type="button" isDisabled={buttonsDisabled || mutation.isPending}
+        onClick={() => {
+          if (!hasChanges || window.confirm("Discard unsaved item changes and open the colour picker?"))
+            navigate({to:"/item-colours", search:{id:item.id}})
+        }}>
+        {hasPicker ? "Edit colour picker" : "Add colour picker"}
+      </Button>
       <HStack spacing={4} mt={4}>
         <Button
           variant="primary"

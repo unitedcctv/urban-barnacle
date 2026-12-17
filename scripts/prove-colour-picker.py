@@ -29,6 +29,7 @@ DESIGNS = [
 def proof() -> None:
     OUTPUT.mkdir(exist_ok=True)
     sheet = Image.new("RGB", (240 * 6, 680), "#f3f1ec")
+    matching = sheet.copy()
     for position, (name, boundary, pigments) in enumerate(DESIGNS):
         png, width, height, opaque = normalize_source((FIXTURES / f"{name}.png").read_bytes())
         original = Image.open(io.BytesIO(png))
@@ -86,10 +87,17 @@ def proof() -> None:
         for layer in ("shadows", "highlights", "fixed"):
             preview = Image.alpha_composite(preview, Image.open(io.BytesIO(result["files"][layer])))
         preview.save(OUTPUT / f"{name}-preview.png")
+        pale = Image.new("RGBA", (width, height), "#e6d6ae")
+        pale.putalpha(Image.fromarray(rendered[..., 3]))
+        for layer in ("shadows", "highlights", "fixed"):
+            pale = Image.alpha_composite(pale, Image.open(io.BytesIO(result["files"][layer])))
+        pale.thumbnail((228, 610))
+        matching.paste(pale, (position * 240 + (240 - pale.width) // 2, 45), pale)
         preview.thumbnail((228, 610))
         sheet.paste(preview, (position * 240 + (240 - preview.width) // 2, 45), preview)
         ImageDraw.Draw(sheet).text((position * 240 + 8, 15), name, fill="black")
     sheet.save(OUTPUT / "sheet.png")
+    matching.save(OUTPUT / "matching.png")
 
 
 if __name__ == "__main__":

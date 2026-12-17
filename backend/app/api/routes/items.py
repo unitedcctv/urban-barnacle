@@ -3,7 +3,7 @@ import uuid
 from typing import Any
 import logging
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import func, select
 from sqlalchemy.orm import selectinload
@@ -14,7 +14,7 @@ from app.core.storage import delete_from_bunnycdn
 from app.models import Item, ItemCreate, ItemImage, ItemPublic, ItemsPublic, ItemUpdate, ItemWithPermissions, Message
 from app.models import ItemColourPicker
 from app.colour_picker_models import Published
-from app.services.colour_picker_state import public_picker, queue_cleanup, row_assets
+from app.services.colour_picker_state import public_picker, queue_cleanup, row_assets, run_cleanup
 
 router = APIRouter(prefix="/items", tags=["items"])
 
@@ -224,7 +224,8 @@ def update_item(
 
 @router.delete("/{id}")
 async def delete_item(
-    session: SessionDep, current_user: CurrentUser, id: uuid.UUID
+    session: SessionDep, current_user: CurrentUser, id: uuid.UUID,
+    background_tasks: BackgroundTasks,
 ) -> Message:
     """
     Delete an item and its associated images.
@@ -270,4 +271,5 @@ async def delete_item(
     # Delete item (cascade will handle database records)
     session.delete(item)
     session.commit()
+    background_tasks.add_task(run_cleanup)
     return Message(message="Item deleted successfully")
