@@ -341,6 +341,10 @@ export type FilamentCreate = {
    */
   spools?: number
   /**
+   * Refills
+   */
+  refills?: number
+  /**
    * Manufacturer
    */
   manufacturer: string
@@ -366,6 +370,14 @@ export type FilamentImportResult = {
    * Checked At
    */
   checked_at: string
+  /**
+   * Hex Updated
+   */
+  hex_updated?: number
+  /**
+   * Hex Error
+   */
+  hex_error?: string | null
 }
 
 /**
@@ -391,17 +403,9 @@ export type FilamentPublic = {
    */
   product_name?: string | null
   /**
-   * Variant Name
+   * Supplier Colour Code
    */
-  variant_name?: string | null
-  /**
-   * Supplier Sku
-   */
-  supplier_sku?: string | null
-  /**
-   * Supplier Availability
-   */
-  supplier_availability?: string | null
+  supplier_colour_code?: string | null
   /**
    * Supplier Checked At
    */
@@ -430,6 +434,10 @@ export type FilamentPublic = {
    */
   spools?: number
   /**
+   * Refills
+   */
+  refills?: number
+  /**
    * Manufacturer
    */
   manufacturer: string
@@ -449,6 +457,7 @@ export type FilamentPublic = {
    * Created At
    */
   created_at: string
+  supplier_variants?: FilamentSupplierVariants | null
 }
 
 /**
@@ -459,6 +468,46 @@ export type FilamentStockAdjustment = {
    * Delta
    */
   delta: number
+  /**
+   * Variant
+   */
+  variant?: "spool" | "refill"
+}
+
+/**
+ * FilamentSupplierVariant
+ *
+ * One purchasable option (refill or with spool) of a supplier colour.
+ */
+export type FilamentSupplierVariant = {
+  /**
+   * Sku
+   */
+  sku: string
+  /**
+   * Name
+   */
+  name: string
+  /**
+   * Price
+   */
+  price: number
+  /**
+   * Availability
+   */
+  availability: string
+  /**
+   * Purchase Url
+   */
+  purchase_url: string
+}
+
+/**
+ * FilamentSupplierVariants
+ */
+export type FilamentSupplierVariants = {
+  spool?: FilamentSupplierVariant | null
+  refill?: FilamentSupplierVariant | null
 }
 
 /**
@@ -482,6 +531,10 @@ export type FilamentUpdate = {
    * Spools
    */
   spools?: number | null
+  /**
+   * Refills
+   */
+  refills?: number | null
   /**
    * Manufacturer
    */

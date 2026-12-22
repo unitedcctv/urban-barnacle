@@ -19,7 +19,14 @@ from app.models import (
     Message,
     StoolColourPublic,
 )
-from app.services.bambu_filaments import PRODUCT_NAME, CatalogueError, fetch_catalogue
+from app.services.bambu_filaments import (
+    PRODUCT_NAME,
+    CatalogueError,
+    HexTableError,
+    fetch_hex_codes,
+    fetch_product_page,
+    parse_catalogue,
+)
 
 router = APIRouter(
     prefix="/filaments",
@@ -59,7 +66,6 @@ def read_filaments(session: SessionDep) -> Any:
         Filament.material,
         Filament.colour,
         Filament.product_name,
-        Filament.variant_name,
         Filament.id,
     )
     filaments = session.exec(statement).all()
@@ -80,69 +86,119 @@ def create_filament(*, session: SessionDep, filament_in: FilamentCreate) -> Any:
     return FilamentPublic.model_validate(filament)
 
 
+def _not_listed(
+    variants: dict[str, Any] | None, keep: frozenset[str] = frozenset()
+) -> dict[str, Any]:
+    """Keep options the supplier stopped listing, marked as no longer listed."""
+    return {
+        kind: {**option, "availability": "NotListed"}
+        for kind, option in (variants or {}).items()
+        if option and kind not in keep
+    }
+
+
 @router.post("/import-bambu-eu", response_model=FilamentImportResult)
 def import_bambu_eu(session: SessionDep) -> FilamentImportResult:
-    """Refresh PETG Basic supplier data, preserving all local stock quantities."""
+    """Refresh PETG Basic supplier data and Bambu's official hex codes.
+
+    One row per colour; local spool and refill counts are never changed.
+    """
     try:
-        filaments = fetch_catalogue()
+        html = fetch_product_page()
+        filaments = parse_catalogue(html)
     except (httpx.HTTPError, CatalogueError) as exc:
         raise HTTPException(
             status_code=502,
             detail="Could not retrieve valid Bambu Lab EU stock. Nothing was changed. Please try again later.",
         ) from exc
+    # Stock is still refreshed if only the hex table is unavailable.
+    hex_codes: dict[str, str] = {}
+    hex_error = None
+    try:
+        hex_codes = fetch_hex_codes(html)
+    except (httpx.HTTPError, HexTableError):
+        hex_error = "Bambu's hex code table could not be read; existing hex codes were kept."
     checked_at = datetime.now(timezone.utc)
+    codes = [filament.supplier_colour_code for filament in filaments]
+    # Create missing colours first; the unique key keeps concurrent imports safe.
     for filament in filaments:
-        filament.supplier_checked_at = checked_at
-        values = filament.model_dump()
-        statement = insert(Filament).values(**values)
-        # A unique supplier SKU makes repeated and concurrent imports idempotent.
-        # In particular, never replace spools, id, created_at or manual swatches.
-        statement = statement.on_conflict_do_update(
-            index_elements=["supplier_sku"],
-            set_={
-                key: values[key]
-                for key in (
-                    "colour",
-                    "material",
-                    "manufacturer",
-                    "price",
-                    "purchase_url",
-                    "product_name",
-                    "variant_name",
-                    "supplier_availability",
-                    "supplier_checked_at",
-                    "supplier_data",
-                )
-            },
+        session.execute(
+            insert(Filament)
+            .values(
+                id=uuid.uuid4(),
+                created_at=datetime.utcnow(),
+                **filament.model_dump(exclude={"id", "created_at"}),
+            )
+            .on_conflict_do_nothing(
+                index_elements=["product_name", "supplier_colour_code"]
+            )
         )
-        session.execute(statement)
-    current_skus = [filament.supplier_sku for filament in filaments]
+    rows = {
+        row.supplier_colour_code: row
+        for row in session.exec(
+            select(Filament)
+            .where(
+                Filament.product_name == PRODUCT_NAME,
+                col(Filament.supplier_colour_code).in_(codes),
+            )
+            .with_for_update()
+        ).all()
+    }
+    hex_updated = 0
+    for filament in filaments:
+        row = rows[filament.supplier_colour_code]
+        current = {k: v for k, v in filament.supplier_variants.items() if v}
+        for key in (
+            "colour",
+            "material",
+            "manufacturer",
+            "price",
+            "purchase_url",
+            "supplier_data",
+        ):
+            setattr(row, key, getattr(filament, key))
+        row.supplier_variants = {
+            **_not_listed(row.supplier_variants, frozenset(current)),
+            **current,
+        }
+        row.supplier_checked_at = checked_at
+        official = hex_codes.get(filament.supplier_colour_code)
+        if official:
+            hex_updated += row.colour_hex != official
+            row.colour_hex = official
+        session.add(row)
     missing = session.exec(
         select(Filament).where(
             Filament.product_name == PRODUCT_NAME,
-            col(Filament.supplier_sku).is_not(None),
-            col(Filament.supplier_sku).not_in(current_skus),
+            col(Filament.supplier_colour_code).is_not(None),
+            col(Filament.supplier_colour_code).not_in(codes),
         )
     ).all()
     for filament in missing:
-        filament.supplier_availability = "NotListed"
+        filament.supplier_variants = _not_listed(filament.supplier_variants)
         filament.supplier_checked_at = checked_at
         session.add(filament)
     session.commit()
-    return FilamentImportResult(imported=len(filaments), checked_at=checked_at)
+    return FilamentImportResult(
+        imported=len(filaments),
+        checked_at=checked_at,
+        hex_updated=hex_updated,
+        hex_error=hex_error,
+    )
 
 
 @router.post("/{id}/stock", response_model=FilamentPublic)
 def adjust_local_stock(
     *, session: SessionDep, id: uuid.UUID, adjustment: FilamentStockAdjustment
 ) -> Any:
-    """Adjust local spools under a row lock so simultaneous additions aren't lost."""
+    """Adjust local spools or refills under a row lock so simultaneous additions aren't lost."""
     filament = session.exec(
         select(Filament).where(Filament.id == id).with_for_update()
     ).first()
     if not filament:
         raise HTTPException(status_code=404, detail="Filament not found")
-    filament.spools = max(0, round(filament.spools + adjustment.delta, 2))
+    field = "refills" if adjustment.variant == "refill" else "spools"
+    setattr(filament, field, max(0, round(getattr(filament, field) + adjustment.delta, 2)))
     session.add(filament)
     session.commit()
     session.refresh(filament)

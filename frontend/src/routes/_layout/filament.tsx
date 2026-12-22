@@ -37,7 +37,11 @@ import {
   filamentsDeleteFilament,
   filamentsReadFilaments,
 } from "../../client/sdk.gen"
-import type { FilamentPublic } from "../../client/types.gen"
+import type {
+  FilamentPublic,
+  FilamentStockAdjustment,
+  FilamentSupplierVariant,
+} from "../../client/types.gen"
 import FilamentModal from "../../components/Admin/FilamentModal"
 import ImportFilamentsButton from "../../components/Admin/ImportFilamentsButton"
 import useCustomToast from "../../hooks/useCustomToast"
@@ -59,6 +63,38 @@ const availabilityLabels: Record<string, string> = {
   NotListed: "No longer listed",
 }
 
+type Option = NonNullable<FilamentStockAdjustment["variant"]>
+
+const OPTIONS: [Option, string][] = [
+  ["spool", "With spool"],
+  ["refill", "Refill"],
+]
+
+const supplierOptions = (filament: FilamentPublic) =>
+  OPTIONS.flatMap(([kind, label]) => {
+    const option = filament.supplier_variants?.[kind]
+    return option ? [{ kind, label, option }] : []
+  })
+
+const localCount = (filament: FilamentPublic, kind: Option) =>
+  (kind === "refill" ? filament.refills : filament.spools) ?? 0
+
+function AvailabilityBadge({ option }: { option: FilamentSupplierVariant }) {
+  return (
+    <Badge
+      colorScheme={
+        option.availability === "InStock"
+          ? "green"
+          : ["OutOfStock", "SoldOut"].includes(option.availability)
+            ? "red"
+            : "gray"
+      }
+    >
+      {availabilityLabels[option.availability] ?? "Unknown"}
+    </Badge>
+  )
+}
+
 function FilamentPage() {
   const queryClient = useQueryClient()
   const showToast = useCustomToast()
@@ -76,10 +112,14 @@ function FilamentPage() {
   })
 
   const spoolsMutation = useMutation({
-    mutationFn: ({ id, delta }: { id: string; delta: number }) =>
+    mutationFn: ({
+      id,
+      delta,
+      variant,
+    }: { id: string; delta: number; variant: Option }) =>
       filamentsAdjustLocalStock({
         path: { id },
-        body: { delta },
+        body: { delta, variant },
         throwOnError: true,
       }),
     onError: (err: unknown) => handleError(err, showToast),
@@ -101,8 +141,12 @@ function FilamentPage() {
     },
   })
 
-  const adjustSpools = (filament: FilamentPublic, delta: number) => {
-    spoolsMutation.mutate({ id: filament.id, delta })
+  const adjustSpools = (
+    filament: FilamentPublic,
+    delta: number,
+    variant: Option = "spool",
+  ) => {
+    spoolsMutation.mutate({ id: filament.id, delta, variant })
   }
 
   const handleDelete = (filament: FilamentPublic) => {
@@ -122,12 +166,17 @@ function FilamentPage() {
       filament.material,
       filament.manufacturer,
       filament.product_name,
-      filament.variant_name,
+      filament.supplier_colour_code,
     ].some((value) => value?.toLowerCase().includes(search.toLowerCase()))
     return (
       matchesSearch &&
-      (stockFilter !== "local" || (filament.spools ?? 0) > 0) &&
-      (stockFilter !== "eu" || filament.supplier_availability === "InStock")
+      (stockFilter !== "local" ||
+        (filament.spools ?? 0) > 0 ||
+        (filament.refills ?? 0) > 0) &&
+      (stockFilter !== "eu" ||
+        supplierOptions(filament).some(
+          ({ option }) => option.availability === "InStock",
+        ))
     )
   })
 
@@ -163,8 +212,9 @@ function FilamentPage() {
 
       <Text mb={4} color="gray.500">
         Bambu Lab EU availability and local UBDM stock are tracked separately.
-        Each refill or spool option has its own local quantity. Supplier stock
-        reflects the last successful refresh.
+        Each colour has one row, with its own local quantity for spools and
+        refills. Supplier stock and hex codes reflect the last successful
+        refresh.
       </Text>
       <Flex gap={3} mb={6} direction={{ base: "column", sm: "row" }}>
         <Input
@@ -216,7 +266,9 @@ function FilamentPage() {
             </Thead>
             <Tbody>
               {filaments.map((filament) => {
-                const spools = filament.spools ?? 0
+                const options = supplierOptions(filament)
+                const stockRows: [Option, string | null][] =
+                  filament.supplier_colour_code ? OPTIONS : [["spool", null]]
                 return (
                   <Tr key={filament.id}>
                     <Td>
@@ -236,32 +288,27 @@ function FilamentPage() {
                             {filament.manufacturer} ·{" "}
                             {filament.product_name ?? filament.material}
                           </Text>
-                          {filament.variant_name && (
+                          {filament.supplier_colour_code && (
                             <Text fontSize="sm" color="gray.500">
-                              {filament.variant_name}
+                              Bambu colour {filament.supplier_colour_code}
                             </Text>
                           )}
                         </Box>
                       </HStack>
                     </Td>
                     <Td>
-                      {filament.supplier_availability ? (
+                      {options.length ? (
                         <Box>
-                          <Badge
-                            colorScheme={
-                              filament.supplier_availability === "InStock"
-                                ? "green"
-                                : ["OutOfStock", "SoldOut"].includes(
-                                      filament.supplier_availability,
-                                    )
-                                  ? "red"
-                                  : "gray"
-                            }
-                          >
-                            {availabilityLabels[
-                              filament.supplier_availability
-                            ] ?? "Unknown"}
-                          </Badge>
+                          <VStack align="start" spacing={1}>
+                            {options.map(({ kind, label, option }) => (
+                              <HStack key={kind} spacing={2}>
+                                <Text fontSize="sm" minW="72px">
+                                  {label}
+                                </Text>
+                                <AvailabilityBadge option={option} />
+                              </HStack>
+                            ))}
+                          </VStack>
                           {filament.supplier_checked_at && (
                             <Text fontSize="xs" color="gray.500" mt={1}>
                               Checked{" "}
@@ -278,58 +325,108 @@ function FilamentPage() {
                       )}
                     </Td>
                     <Td>
-                      <VStack align="start" spacing={2}>
-                        <Badge colorScheme={spools > 0 ? "green" : "gray"}>
-                          {spools > 0
-                            ? `${spools} spools at UBDM`
-                            : "Not in stock locally"}
-                        </Badge>
-                        <Button
-                          size="xs"
-                          onClick={() => adjustSpools(filament, 1)}
-                          isDisabled={spoolsMutation.isPending}
-                        >
-                          Add 1 locally
-                        </Button>
-                        <HStack spacing={1}>
-                          <Button
-                            size="xs"
-                            aria-label={`Use half a spool of ${
-                              filament.colour
-                            } ${filament.variant_name ?? ""}`}
-                            onClick={() => adjustSpools(filament, -0.5)}
-                            isDisabled={spools <= 0 || spoolsMutation.isPending}
-                          >
-                            −0.5
-                          </Button>
-                          <Button
-                            size="xs"
-                            aria-label={`Add half a spool of ${
-                              filament.colour
-                            } ${filament.variant_name ?? ""}`}
-                            onClick={() => adjustSpools(filament, 0.5)}
-                            isDisabled={spoolsMutation.isPending}
-                          >
-                            +0.5
-                          </Button>
-                        </HStack>
+                      <VStack align="start" spacing={3}>
+                        {stockRows.map(([kind, label]) => {
+                          const count = localCount(filament, kind)
+                          const name = `${filament.colour}${
+                            label ? ` ${label.toLowerCase()}` : ""
+                          }`
+                          return (
+                            <VStack
+                              key={kind}
+                              align="start"
+                              spacing={1}
+                              role="group"
+                              aria-label={`${label ?? "Local"} stock`}
+                            >
+                              {label && (
+                                <Text fontSize="xs" color="gray.500">
+                                  {label}
+                                </Text>
+                              )}
+                              <Badge colorScheme={count > 0 ? "green" : "gray"}>
+                                {count > 0
+                                  ? `${count} ${
+                                      kind === "refill" ? "refills" : "spools"
+                                    } at UBDM`
+                                  : "Not in stock locally"}
+                              </Badge>
+                              <HStack spacing={1}>
+                                <Button
+                                  size="xs"
+                                  aria-label={`Add 1 of ${name}`}
+                                  onClick={() =>
+                                    adjustSpools(filament, 1, kind)
+                                  }
+                                  isDisabled={spoolsMutation.isPending}
+                                >
+                                  Add 1 locally
+                                </Button>
+                                <Button
+                                  size="xs"
+                                  aria-label={`Use half of ${name}`}
+                                  onClick={() =>
+                                    adjustSpools(filament, -0.5, kind)
+                                  }
+                                  isDisabled={
+                                    count <= 0 || spoolsMutation.isPending
+                                  }
+                                >
+                                  −0.5
+                                </Button>
+                                <Button
+                                  size="xs"
+                                  aria-label={`Add half of ${name}`}
+                                  onClick={() =>
+                                    adjustSpools(filament, 0.5, kind)
+                                  }
+                                  isDisabled={spoolsMutation.isPending}
+                                >
+                                  +0.5
+                                </Button>
+                              </HStack>
+                            </VStack>
+                          )
+                        })}
                       </VStack>
                     </Td>
                     <Td isNumeric>
-                      {filament.price != null
-                        ? `€${filament.price.toFixed(2)}`
-                        : "—"}
-                      {filament.purchase_url ? (
-                        <ChakraLink
-                          display="block"
-                          href={filament.purchase_url}
-                          isExternal
-                          fontSize="sm"
-                          color="blue.500"
-                        >
-                          Buy {filament.supplier_sku ? "from EU" : ""}
-                        </ChakraLink>
-                      ) : null}
+                      {options.length ? (
+                        <VStack align="end" spacing={1}>
+                          {options.map(({ kind, label, option }) => (
+                            <Box key={kind}>
+                              <Text fontSize="sm">
+                                {label} €{option.price.toFixed(2)}
+                              </Text>
+                              <ChakraLink
+                                href={option.purchase_url}
+                                isExternal
+                                fontSize="sm"
+                                color="blue.500"
+                              >
+                                Buy {label.toLowerCase()} from EU
+                              </ChakraLink>
+                            </Box>
+                          ))}
+                        </VStack>
+                      ) : (
+                        <>
+                          {filament.price != null
+                            ? `€${filament.price.toFixed(2)}`
+                            : "—"}
+                          {filament.purchase_url ? (
+                            <ChakraLink
+                              display="block"
+                              href={filament.purchase_url}
+                              isExternal
+                              fontSize="sm"
+                              color="blue.500"
+                            >
+                              Buy
+                            </ChakraLink>
+                          ) : null}
+                        </>
+                      )}
                     </Td>
                     <Td>
                       <Button
@@ -384,11 +481,18 @@ function FilamentPage() {
                     {details.manufacturer} ·{" "}
                     {details.product_name ?? details.material}
                   </Text>
-                  {details.variant_name && <Text>{details.variant_name}</Text>}
-                  <Text>Local UBDM stock: {details.spools ?? 0} spools</Text>
-                  {details.supplier_sku && (
-                    <Text>EU variant ID: {details.supplier_sku}</Text>
+                  {details.supplier_colour_code && (
+                    <Text>Bambu colour: {details.supplier_colour_code}</Text>
                   )}
+                  <Text>Local UBDM stock: {details.spools ?? 0} spools</Text>
+                  {details.supplier_colour_code && (
+                    <Text>Local UBDM refills: {details.refills ?? 0}</Text>
+                  )}
+                  {supplierOptions(details).map(({ kind, label, option }) => (
+                    <Text key={kind}>
+                      {label} ({option.name}): EU variant ID {option.sku}
+                    </Text>
+                  ))}
                   {details.supplier_checked_at && (
                     <Text>
                       Last checked:{" "}

@@ -552,6 +552,12 @@ export const FilamentCreateSchema = {
       title: "Spools",
       default: 0,
     },
+    refills: {
+      type: "number",
+      minimum: 0,
+      title: "Refills",
+      default: 0,
+    },
     manufacturer: {
       type: "string",
       maxLength: 255,
@@ -599,6 +605,22 @@ export const FilamentImportResultSchema = {
       format: "date-time",
       title: "Checked At",
     },
+    hex_updated: {
+      type: "integer",
+      title: "Hex Updated",
+      default: 0,
+    },
+    hex_error: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Hex Error",
+    },
   },
   type: "object",
   required: ["imported", "checked_at"],
@@ -625,41 +647,17 @@ export const FilamentPublicSchema = {
       ],
       title: "Product Name",
     },
-    variant_name: {
+    supplier_colour_code: {
       anyOf: [
         {
           type: "string",
-          maxLength: 100,
+          maxLength: 20,
         },
         {
           type: "null",
         },
       ],
-      title: "Variant Name",
-    },
-    supplier_sku: {
-      anyOf: [
-        {
-          type: "string",
-          maxLength: 100,
-        },
-        {
-          type: "null",
-        },
-      ],
-      title: "Supplier Sku",
-    },
-    supplier_availability: {
-      anyOf: [
-        {
-          type: "string",
-          maxLength: 50,
-        },
-        {
-          type: "null",
-        },
-      ],
-      title: "Supplier Availability",
+      title: "Supplier Colour Code",
     },
     supplier_checked_at: {
       anyOf: [
@@ -718,6 +716,12 @@ export const FilamentPublicSchema = {
       title: "Spools",
       default: 0,
     },
+    refills: {
+      type: "number",
+      minimum: 0,
+      title: "Refills",
+      default: 0,
+    },
     manufacturer: {
       type: "string",
       maxLength: 255,
@@ -758,6 +762,16 @@ export const FilamentPublicSchema = {
       format: "date-time",
       title: "Created At",
     },
+    supplier_variants: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/FilamentSupplierVariants",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
   },
   type: "object",
   required: ["colour", "manufacturer", "id", "created_at"],
@@ -772,10 +786,73 @@ export const FilamentStockAdjustmentSchema = {
       minimum: -1000,
       title: "Delta",
     },
+    variant: {
+      type: "string",
+      enum: ["spool", "refill"],
+      title: "Variant",
+      default: "spool",
+    },
   },
   type: "object",
   required: ["delta"],
   title: "FilamentStockAdjustment",
+} as const
+
+export const FilamentSupplierVariantSchema = {
+  properties: {
+    sku: {
+      type: "string",
+      title: "Sku",
+    },
+    name: {
+      type: "string",
+      title: "Name",
+    },
+    price: {
+      type: "number",
+      title: "Price",
+    },
+    availability: {
+      type: "string",
+      title: "Availability",
+    },
+    purchase_url: {
+      type: "string",
+      title: "Purchase Url",
+    },
+  },
+  type: "object",
+  required: ["sku", "name", "price", "availability", "purchase_url"],
+  title: "FilamentSupplierVariant",
+  description:
+    "One purchasable option (refill or with spool) of a supplier colour.",
+} as const
+
+export const FilamentSupplierVariantsSchema = {
+  properties: {
+    spool: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/FilamentSupplierVariant",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+    refill: {
+      anyOf: [
+        {
+          $ref: "#/components/schemas/FilamentSupplierVariant",
+        },
+        {
+          type: "null",
+        },
+      ],
+    },
+  },
+  type: "object",
+  title: "FilamentSupplierVariants",
 } as const
 
 export const FilamentUpdateSchema = {
@@ -837,6 +914,18 @@ export const FilamentUpdateSchema = {
         },
       ],
       title: "Spools",
+    },
+    refills: {
+      anyOf: [
+        {
+          type: "number",
+          minimum: 0,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Refills",
     },
     manufacturer: {
       anyOf: [

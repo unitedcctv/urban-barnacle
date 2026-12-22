@@ -15,8 +15,13 @@ export default function ImportFilamentsButton() {
       await queryClient.invalidateQueries({ queryKey: ["filaments"] })
       showToast(
         "EU stock refreshed",
-        `${result.imported} PETG Basic variants saved. UBDM stock counts preserved.`,
-        "success",
+        `${
+          result.imported
+        } PETG Basic colours saved. UBDM stock counts preserved. ${
+          result.hex_error ??
+          `${result.hex_updated ?? 0} hex codes updated from Bambu.`
+        }`,
+        result.hex_error ? "error" : "success",
       )
     },
     onError: (error: unknown) => handleError(error, showToast),

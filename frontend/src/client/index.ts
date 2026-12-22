@@ -180,6 +180,8 @@ export type {
   FilamentsUpdateFilamentErrors,
   FilamentsUpdateFilamentResponse,
   FilamentsUpdateFilamentResponses,
+  FilamentSupplierVariant,
+  FilamentSupplierVariants,
   FilamentUpdate,
   GallerySourceRequest,
   Generated,

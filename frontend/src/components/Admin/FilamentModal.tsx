@@ -61,6 +61,7 @@ interface FilamentForm {
   available_for_stools: boolean
   material: FilamentMaterial
   spools: number
+  refills: number
   manufacturer: string
   price: string
   purchase_url: string
@@ -72,6 +73,7 @@ const toFormValues = (filament: FilamentPublic | null): FilamentForm => ({
   available_for_stools: filament?.available_for_stools ?? false,
   material: filament?.material ?? "PLA",
   spools: filament?.spools ?? 0,
+  refills: filament?.refills ?? 0,
   manufacturer: filament?.manufacturer ?? "",
   price: filament?.price != null ? String(filament.price) : "",
   purchase_url: filament?.purchase_url ?? "",
@@ -81,6 +83,7 @@ const FilamentModal = ({ isOpen, onClose, filament }: FilamentModalProps) => {
   const queryClient = useQueryClient()
   const showToast = useCustomToast()
   const isEdit = filament !== null
+  const isSupplierColour = !!filament?.supplier_colour_code
   const {
     register,
     handleSubmit,
@@ -138,6 +141,7 @@ const FilamentModal = ({ isOpen, onClose, filament }: FilamentModalProps) => {
       available_for_stools: data.available_for_stools,
       material: data.material,
       spools: data.spools,
+      refills: data.refills,
       manufacturer: data.manufacturer,
       price: data.price !== "" ? Number(data.price) : null,
       purchase_url: data.purchase_url || null,
@@ -216,6 +220,11 @@ const FilamentModal = ({ isOpen, onClose, filament }: FilamentModalProps) => {
                 bg={swatchHex ?? "transparent"}
               />
             </Flex>
+            {isSupplierColour && (
+              <FormHelperText>
+                Replaced with Bambu's official hex code on each import.
+              </FormHelperText>
+            )}
             {errors.colour_hex && (
               <FormErrorMessage>{errors.colour_hex.message}</FormErrorMessage>
             )}
@@ -248,7 +257,11 @@ const FilamentModal = ({ isOpen, onClose, filament }: FilamentModalProps) => {
             </Select>
           </FormControl>
           <FormControl mt={4} isInvalid={!!errors.spools}>
-            <FormLabel htmlFor="spools">Local UBDM stock (spools)</FormLabel>
+            <FormLabel htmlFor="spools">
+              {isSupplierColour
+                ? "Local UBDM stock — with spool"
+                : "Local UBDM stock (spools)"}
+            </FormLabel>
             <Input
               id="spools"
               {...register("spools", {
@@ -265,6 +278,28 @@ const FilamentModal = ({ isOpen, onClose, filament }: FilamentModalProps) => {
               <FormErrorMessage>{errors.spools.message}</FormErrorMessage>
             )}
           </FormControl>
+          {isSupplierColour && (
+            <FormControl mt={4} isInvalid={!!errors.refills}>
+              <FormLabel htmlFor="refills">
+                Local UBDM stock — refills
+              </FormLabel>
+              <Input
+                id="refills"
+                {...register("refills", {
+                  valueAsNumber: true,
+                  min: { value: 0, message: "Cannot be negative" },
+                })}
+                placeholder="1"
+                type="number"
+                step="0.5"
+                min="0"
+                isDisabled={isSubmitting}
+              />
+              {errors.refills && (
+                <FormErrorMessage>{errors.refills.message}</FormErrorMessage>
+              )}
+            </FormControl>
+          )}
           <FormControl mt={4} isRequired isInvalid={!!errors.manufacturer}>
             <FormLabel htmlFor="manufacturer">Manufacturer</FormLabel>
             <Input

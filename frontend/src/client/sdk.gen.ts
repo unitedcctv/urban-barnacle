@@ -1954,7 +1954,9 @@ export const filamentsCreateFilament = <ThrowOnError extends boolean = false>(
 /**
  * Import Bambu Eu
  *
- * Refresh PETG Basic supplier data, preserving all local stock quantities.
+ * Refresh PETG Basic supplier data and Bambu's official hex codes.
+ *
+ * One row per colour; local spool and refill counts are never changed.
  */
 export const filamentsImportBambuEu = <ThrowOnError extends boolean = false>(
   options?: Options<FilamentsImportBambuEuData, ThrowOnError>,
@@ -1979,7 +1981,7 @@ export const filamentsImportBambuEu = <ThrowOnError extends boolean = false>(
 /**
  * Adjust Local Stock
  *
- * Adjust local spools under a row lock so simultaneous additions aren't lost.
+ * Adjust local spools or refills under a row lock so simultaneous additions aren't lost.
  */
 export const filamentsAdjustLocalStock = <ThrowOnError extends boolean = false>(
   options: Options<FilamentsAdjustLocalStockData, ThrowOnError>,

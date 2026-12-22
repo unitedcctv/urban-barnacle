@@ -1,11 +1,11 @@
 import re
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import EmailStr, field_validator
 from enum import Enum
-from sqlalchemy import JSON, Column, String, DateTime
+from sqlalchemy import JSON, Column, String, DateTime, UniqueConstraint
 from sqlmodel import Field, Relationship, SQLModel
 from app.colour_picker_models import ColourPickerPublic
 
@@ -508,6 +508,7 @@ class FilamentBase(SQLModel):
     available_for_stools: bool = False
     material: FilamentMaterial = Field(default=FilamentMaterial.PLA)
     spools: float = Field(default=0.0, ge=0)  # Number of (possibly partial) spools in stock
+    refills: float = Field(default=0.0, ge=0)  # Local refills (no spool), supplier colours only
     manufacturer: str = Field(min_length=1, max_length=255)
     price: Optional[float] = Field(default=None, ge=0)  # Price per spool in EUR
     purchase_url: Optional[str] = Field(default=None, max_length=500)
@@ -530,6 +531,7 @@ class FilamentUpdate(SQLModel):
     available_for_stools: Optional[bool] = None
     material: Optional[FilamentMaterial] = Field(default=None)
     spools: Optional[float] = Field(default=None, ge=0)
+    refills: Optional[float] = Field(default=None, ge=0)
     manufacturer: Optional[str] = Field(default=None, min_length=1, max_length=255)
     price: Optional[float] = Field(default=None, ge=0)
     purchase_url: Optional[str] = Field(default=None, max_length=500)
@@ -540,11 +542,24 @@ class FilamentUpdate(SQLModel):
         return _validate_colour_hex(v)
 
 
+class FilamentSupplierVariant(SQLModel):
+    """One purchasable option (refill or with spool) of a supplier colour."""
+    sku: str
+    name: str
+    price: float
+    availability: str
+    purchase_url: str
+
+
+class FilamentSupplierVariants(SQLModel):
+    spool: Optional[FilamentSupplierVariant] = None
+    refill: Optional[FilamentSupplierVariant] = None
+
+
 class FilamentSupplier(SQLModel):
     product_name: Optional[str] = Field(default=None, max_length=100)
-    variant_name: Optional[str] = Field(default=None, max_length=100)
-    supplier_sku: Optional[str] = Field(default=None, max_length=100, unique=True)
-    supplier_availability: Optional[str] = Field(default=None, max_length=50)
+    # Supplier colour number, e.g. "30403"; one row per product colour.
+    supplier_colour_code: Optional[str] = Field(default=None, max_length=20)
     supplier_checked_at: Optional[datetime] = Field(
         default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
     )
@@ -555,7 +570,15 @@ class FilamentSupplier(SQLModel):
 
 # Supplier fields are read-only through the manual create/update APIs.
 class Filament(FilamentBase, FilamentSupplier, table=True):  # type: ignore[call-arg]
+    __table_args__ = (
+        UniqueConstraint(
+            "product_name", "supplier_colour_code", name="uq_filament_supplier_colour"
+        ),
+    )
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    supplier_variants: Optional[dict[str, Any]] = Field(
+        default=None, sa_column=Column(JSON, nullable=True)
+    )
     material: FilamentMaterial = Field(
         default=FilamentMaterial.PLA,
         sa_column=Column(String(length=20), nullable=False),
@@ -570,6 +593,7 @@ class Filament(FilamentBase, FilamentSupplier, table=True):  # type: ignore[call
 class FilamentPublic(FilamentBase, FilamentSupplier):
     id: uuid.UUID
     created_at: datetime
+    supplier_variants: Optional[FilamentSupplierVariants] = None
 
 
 class FilamentsPublic(SQLModel):
@@ -588,7 +612,10 @@ class StoolColourPublic(SQLModel):
 class FilamentImportResult(SQLModel):
     imported: int
     checked_at: datetime
+    hex_updated: int = 0
+    hex_error: Optional[str] = None
 
 
 class FilamentStockAdjustment(SQLModel):
     delta: float = Field(ge=-1000, le=1000)
+    variant: Literal["spool", "refill"] = "spool"

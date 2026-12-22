@@ -9,7 +9,15 @@ from sqlmodel import Session
 
 from app.core.config import settings
 from app.models import Filament
-from app.services.bambu_filaments import PRODUCT_URL, CatalogueError, parse_catalogue
+from app.services.bambu_filaments import (
+    PRODUCT_URL,
+    CatalogueError,
+    HexTableError,
+    parse_catalogue,
+    parse_hex_table,
+)
+
+HEX_URL = "https://store.bblcdn.com/s7/default/abc/PETG_Basic_Hex_Code_Table.pdf"
 
 
 def _filament_payload(**overrides) -> dict:
@@ -164,6 +172,21 @@ def test_public_stool_palette(
     }
 
 
+def _variant(sku: str, colour: str, packaging: str, price: float, status: str) -> dict:
+    return {
+        "@type": "Product",
+        "sku": sku,
+        "name": f"PETG Basic - {colour} / {packaging} / 1 kg",
+        "image": "https://store.bblcdn.eu/swatch.png",
+        "offers": {
+            "url": f"{PRODUCT_URL}?id={sku}",
+            "priceCurrency": "EUR",
+            "price": price,
+            "availability": f"https://schema.org/{status}",
+        },
+    }
+
+
 def _catalogue() -> dict:
     return {
         "@type": "ProductGroup",
@@ -171,122 +194,206 @@ def _catalogue() -> dict:
         "url": PRODUCT_URL,
         "description": "Supplier product details",
         "hasVariant": [
-            {
-                "@type": "Product",
-                "sku": f"test-eu-white-{index}",
-                "name": f"PETG Basic - Weiß(30106) / {packaging} / 1 kg",
-                "image": "https://store.bblcdn.eu/white.png",
-                "offers": {
-                    "url": f"{PRODUCT_URL}?id=test-eu-white-{index}",
-                    "priceCurrency": "EUR",
-                    "price": price,
-                    "availability": f"https://schema.org/{status}",
-                },
-            }
-            for index, (packaging, price, status) in enumerate(
-                [
-                    ("Nachfüllpackung", 15.99, "InStock"),
-                    ("Filament mit Spule", 18.99, "OutOfStock"),
-                ]
-            )
+            _variant("white-refill", "Weiß(30106)", "Nachfüllpackung", 15.99, "InStock"),
+            _variant("white-spool", "Weiß(30106)", "Filament mit Spule", 18.99, "OutOfStock"),
+            _variant("beige-spool", "Dunkelbeige (30403)", "Filament mit Spule", 18.99, "InStock"),
         ],
     }
 
 
-def _html(catalogue: dict) -> str:
-    return f'<html><script type="application/ld+json">{json.dumps(catalogue)}</script></html>'
+def _hex_pdf(*pairs: tuple[str, str]) -> bytes:
+    """A minimal tagged PDF like Bambu's table: name, then 'Hex:#RRGGBB'.
+
+    Labels use the same octal escapes as the real file (\\072 ':' and \\043 '#').
+    """
+    labels = ["PETG Basic"]
+    for name, hex_code in pairs:
+        labels += [name, "Hex\\072\\043" + hex_code.removeprefix("#")]
+    objects = "".join(
+        f"{i} 0 obj << /ActualText ({label}) /S /Span >> endobj\n"
+        for i, label in enumerate(labels, 1)
+    )
+    return f"%PDF-1.7\n{objects}%%EOF".encode("latin-1")
 
 
-def test_import_refresh_preserves_local_stock(
+def _html(catalogue: dict, hex_link: bool = True) -> str:
+    link = f'<a href="{HEX_URL}" download>Hex Code</a>' if hex_link else ""
+    return (
+        f'<html><script type="application/ld+json">{json.dumps(catalogue)}</script>'
+        f"{link}</html>"
+    )
+
+
+class _Supplier:
+    """Serve the product page and hex table PDF to the importer."""
+
+    def __init__(self) -> None:
+        self.catalogue = _catalogue()
+        self.hex_pdf = _hex_pdf(("White", "#FFFFFF"), ("Dark Beige", "#DBC8B6"))
+        self.hex_link = True
+        self.hex_status = 200
+
+    def get(self, url: str, **kwargs) -> httpx.Response:
+        assert kwargs["follow_redirects"] is False
+        request = httpx.Request("GET", url)
+        if url == PRODUCT_URL:
+            assert kwargs["cookies"]["skr"] == "yes"
+            return httpx.Response(
+                200, text=_html(self.catalogue, self.hex_link), request=request
+            )
+        assert url == HEX_URL
+        return httpx.Response(self.hex_status, content=self.hex_pdf, request=request)
+
+
+def _entries(client: TestClient, headers: dict[str, str]) -> list[dict]:
+    return client.get(f"{settings.API_V1_STR}/filaments/", headers=headers).json()["data"]
+
+
+def test_import_creates_one_row_per_colour_with_hex_codes(
     client: TestClient, superuser_token_headers: dict[str, str], monkeypatch
 ) -> None:
-    catalogue = _catalogue()
-
-    def get_eu(url, **kwargs):
-        assert url == PRODUCT_URL
-        assert kwargs["cookies"]["skr"] == "yes"
-        assert kwargs["follow_redirects"] is False
-        return httpx.Response(
-            200, text=_html(catalogue), request=httpx.Request("GET", url)
-        )
-
-    monkeypatch.setattr("app.services.bambu_filaments.httpx.get", get_eu)
+    supplier = _Supplier()
+    monkeypatch.setattr("app.services.bambu_filaments.httpx.get", supplier.get)
     headers = superuser_token_headers
     base = f"{settings.API_V1_STR}/filaments"
     manual = _create_filament(client, headers)
     response = client.post(f"{base}/import-bambu-eu", headers=headers)
     assert response.status_code == 200
-    assert response.json()["imported"] == 2
-    entries = client.get(f"{base}/", headers=headers).json()["data"]
-    imported = [entry for entry in entries if entry["supplier_sku"]]
-    assert len(imported) == 2
-    refill = next(
-        entry for entry in imported if entry["supplier_availability"] == "InStock"
-    )
-    spool = next(
-        entry for entry in imported if entry["supplier_availability"] == "OutOfStock"
-    )
-    assert refill["spools"] == spool["spools"] == 0
-    assert refill["supplier_data"]["variant"] == catalogue["hasVariant"][0]
-    assert refill["supplier_data"]["product"]["description"] == catalogue["description"]
-    assert refill["supplier_checked_at"]
-    assert refill["price"] == 15.99
+    result = response.json()
+    assert result["imported"] == 2
+    assert result["hex_updated"] == 2
+    assert result["hex_error"] is None
+    imported = {e["supplier_colour_code"]: e for e in _entries(client, headers) if e["supplier_colour_code"]}
+    assert set(imported) == {"30106", "30403"}
+    white = imported["30106"]
+    assert white["colour"] == "Weiß"
+    assert white["colour_hex"] == "#FFFFFF"
+    assert white["spools"] == white["refills"] == 0
+    assert white["price"] == 18.99
+    variants = white["supplier_variants"]
+    assert variants["refill"] == {
+        "sku": "white-refill",
+        "name": "Nachfüllpackung / 1 kg",
+        "price": 15.99,
+        "availability": "InStock",
+        "purchase_url": f"{PRODUCT_URL}?id=white-refill",
+    }
+    assert variants["spool"]["availability"] == "OutOfStock"
+    assert white["supplier_data"]["variants"]["refill"] == supplier.catalogue["hasVariant"][0]
+    assert white["supplier_data"]["product"]["description"] == "Supplier product details"
+    beige = imported["30403"]
+    assert beige["colour_hex"] == "#DBC8B6"
+    assert beige["supplier_variants"]["refill"] is None
 
-    # Supplier unavailability must not prevent recording stock already at UBDM.
-    stock = client.post(
-        f"{base}/{spool['id']}/stock", headers=headers, json={"delta": 1}
-    )
-    assert stock.status_code == 200
-    assert stock.json()["spools"] == 1
+    # Local stock is tracked separately for spools and refills.
+    for variant, delta in [("spool", 1), ("refill", 2), ("refill", -0.5)]:
+        stock = client.post(
+            f"{base}/{white['id']}/stock",
+            headers=headers,
+            json={"delta": delta, "variant": variant},
+        )
+        assert stock.status_code == 200
+    assert (stock.json()["spools"], stock.json()["refills"]) == (1, 1.5)
+
+    # Refresh keeps stock and approval, overwrites a manual hex with Bambu's.
     client.patch(
-        f"{base}/{spool['id']}",
+        f"{base}/{white['id']}",
         headers=headers,
-        json={"colour_hex": "#FFFFFF", "available_for_stools": True},
+        json={"colour_hex": "#EEEEEE", "available_for_stools": True},
     )
-    catalogue["hasVariant"][1]["offers"]["availability"] = "https://schema.org/InStock"
-    catalogue["hasVariant"][1]["offers"]["price"] = 17.99
-    assert client.post(f"{base}/import-bambu-eu", headers=headers).status_code == 200
-    refreshed = client.get(f"{base}/", headers=headers).json()["data"]
-    assert len(refreshed) == 3
-    updated = next(entry for entry in refreshed if entry["id"] == spool["id"])
-    assert updated["spools"] == 1
+    supplier.catalogue["hasVariant"][1]["offers"].update(
+        availability="https://schema.org/InStock", price=17.99
+    )
+    response = client.post(f"{base}/import-bambu-eu", headers=headers)
+    assert response.json()["hex_updated"] == 1
+    entries = _entries(client, headers)
+    assert len(entries) == 3
+    updated = next(e for e in entries if e["id"] == white["id"])
+    assert (updated["spools"], updated["refills"]) == (1, 1.5)
     assert updated["colour_hex"] == "#FFFFFF"
     assert updated["available_for_stools"] is True
     assert updated["price"] == 17.99
-    assert updated["supplier_availability"] == "InStock"
-    assert next(entry for entry in refreshed if entry["id"] == manual["id"]) == manual
+    assert updated["supplier_variants"]["spool"]["availability"] == "InStock"
+    assert next(e for e in entries if e["id"] == manual["id"]) == manual
 
     # A malformed/foreign response must not partially update the inventory.
-    before_failure = deepcopy(refreshed)
-    catalogue["hasVariant"][1]["offers"]["priceCurrency"] = "GBP"
+    before_failure = deepcopy(entries)
+    supplier.catalogue["hasVariant"][1]["offers"]["priceCurrency"] = "GBP"
     assert client.post(f"{base}/import-bambu-eu", headers=headers).status_code == 502
-    assert client.get(f"{base}/", headers=headers).json()["data"] == before_failure
+    assert _entries(client, headers) == before_failure
+    supplier.catalogue["hasVariant"][1]["offers"]["priceCurrency"] = "EUR"
 
-    # Removed variants keep their local stock, but lose their old availability.
-    catalogue["hasVariant"].pop()
+    # Removed options and colours keep local stock, but are marked not listed.
+    supplier.catalogue["hasVariant"] = supplier.catalogue["hasVariant"][1:2]
     assert client.post(f"{base}/import-bambu-eu", headers=headers).status_code == 200
-    missing = next(
-        entry
-        for entry in client.get(f"{base}/", headers=headers).json()["data"]
-        if entry["id"] == spool["id"]
+    entries = {e["id"]: e for e in _entries(client, headers)}
+    white_now = entries[white["id"]]
+    assert white_now["supplier_variants"]["refill"]["availability"] == "NotListed"
+    assert white_now["supplier_variants"]["spool"]["availability"] == "InStock"
+    assert white_now["refills"] == 1.5
+    assert entries[beige["id"]]["supplier_variants"]["spool"]["availability"] == "NotListed"
+
+
+@pytest.mark.parametrize("failure", ["missing_link", "server_error", "not_pdf"])
+def test_import_keeps_hex_codes_when_hex_table_fails(
+    client: TestClient,
+    superuser_token_headers: dict[str, str],
+    monkeypatch,
+    failure: str,
+) -> None:
+    supplier = _Supplier()
+    monkeypatch.setattr("app.services.bambu_filaments.httpx.get", supplier.get)
+    headers = superuser_token_headers
+    base = f"{settings.API_V1_STR}/filaments"
+    assert client.post(f"{base}/import-bambu-eu", headers=headers).status_code == 200
+    if failure == "missing_link":
+        supplier.hex_link = False
+    elif failure == "server_error":
+        supplier.hex_status = 503
+    else:
+        supplier.hex_pdf = b"<html>not a pdf</html>"
+    supplier.catalogue["hasVariant"][0]["offers"]["price"] = 14.99
+    response = client.post(f"{base}/import-bambu-eu", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["hex_error"]
+    assert response.json()["hex_updated"] == 0
+    white = next(e for e in _entries(client, headers) if e["supplier_colour_code"] == "30106")
+    assert white["colour_hex"] == "#FFFFFF"
+    assert white["supplier_variants"]["refill"]["price"] == 14.99
+
+
+def test_parse_hex_table() -> None:
+    codes = parse_hex_table(
+        _hex_pdf(("Navy Blue", "#0086d6"), ("Unknown Colour", "#123456"), ("Black", "#000000"))
     )
-    assert missing["supplier_availability"] == "NotListed"
-    assert missing["spools"] == 1
+    assert codes == {"30604": "#0086D6", "30105": "#000000"}
+    with pytest.raises(HexTableError):
+        parse_hex_table(b"not a pdf")
+    with pytest.raises(HexTableError):
+        parse_hex_table(_hex_pdf(("Unknown Colour", "#123456")))
 
 
-@pytest.mark.parametrize("failure", ["uk", "currency", "empty", "duplicate", "status"])
+@pytest.mark.parametrize(
+    "failure",
+    ["uk", "currency", "empty", "duplicate", "status", "packaging", "colour_code"],
+)
 def test_catalogue_rejects_invalid_data(failure: str) -> None:
     catalogue = _catalogue()
+    variant = catalogue["hasVariant"][0]
     if failure == "uk":
         catalogue["url"] = "https://uk.store.bambulab.com/products/petg-basic"
     elif failure == "currency":
-        catalogue["hasVariant"][0]["offers"]["priceCurrency"] = "GBP"
+        variant["offers"]["priceCurrency"] = "GBP"
     elif failure == "empty":
         catalogue["hasVariant"] = []
     elif failure == "duplicate":
-        catalogue["hasVariant"].append(catalogue["hasVariant"][0])
+        catalogue["hasVariant"].append({**variant, "sku": "another-sku"})
+    elif failure == "status":
+        variant["offers"]["availability"] = "Unknown"
+    elif failure == "packaging":
+        variant["name"] = "PETG Basic - Weiß(30106) / Mystery box / 1 kg"
     else:
-        catalogue["hasVariant"][0]["offers"]["availability"] = "Unknown"
+        variant["name"] = "PETG Basic - Weiß / Nachfüllpackung / 1 kg"
     with pytest.raises(CatalogueError):
         parse_catalogue(_html(catalogue))
 
@@ -349,25 +456,18 @@ def test_import_and_stock_require_superuser(
         )
 
 
-def test_stock_adjustments_keep_same_colour_variants_in_place(
+def test_stock_adjustments_keep_same_colour_rows_in_place(
     client: TestClient, superuser_token_headers: dict[str, str], db: Session
 ) -> None:
-    # Spool/refill variants share the old manufacturer/material/colour sort key.
-    # Include identical variant names too, so the final ordering must be unique.
-    for index, variant in enumerate(
-        [
-            "Nachfüllpackung / 1 kg",
-            "Filament mit Spule / 1 kg",
-            "Filament mit Spule / 1 kg",
-        ],
-        start=1,
-    ):
+    # Rows share the manufacturer/material/colour sort key, so the final
+    # ordering must still be unique and stable after stock updates.
+    for index in range(1, 4):
         db.add(
             Filament(
                 **_filament_payload(manufacturer="Bambu Lab", spools=1),
                 id=uuid.UUID(int=index),
                 product_name="PETG Basic",
-                variant_name=variant,
+                refills=1,
             )
         )
     db.commit()
@@ -376,15 +476,21 @@ def test_stock_adjustments_keep_same_colour_variants_in_place(
     original = client.get(f"{base}/", headers=headers).json()["data"]
     original_ids = [entry["id"] for entry in original]
     target_id = original_ids[0]
-    for delta, expected in [(0.5, 1.5), (-0.5, 1), (0.5, 1.5)]:
+    for variant, delta, expected in [
+        ("spool", 0.5, (1.5, 1)),
+        ("refill", -0.5, (1.5, 0.5)),
+        ("refill", 0.5, (1.5, 1)),
+    ]:
         response = client.post(
-            f"{base}/{target_id}/stock", headers=headers, json={"delta": delta}
+            f"{base}/{target_id}/stock",
+            headers=headers,
+            json={"delta": delta, "variant": variant},
         )
         assert response.status_code == 200
         assert response.json()["id"] == target_id
         refreshed = client.get(f"{base}/", headers=headers).json()["data"]
-        assert {entry["id"]: entry["spools"] for entry in refreshed} == {
-            entry_id: expected if entry_id == target_id else 1
+        assert {e["id"]: (e["spools"], e["refills"]) for e in refreshed} == {
+            entry_id: expected if entry_id == target_id else (1, 1)
             for entry_id in original_ids
         }
         assert [entry["id"] for entry in refreshed] == original_ids
