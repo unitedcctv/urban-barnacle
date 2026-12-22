@@ -19,13 +19,11 @@ import { Route as LayoutIndexImport } from './routes/_layout/index'
 import { Route as LayoutVerificationFailedImport } from './routes/_layout/verification-failed'
 import { Route as LayoutTodosImport } from './routes/_layout/todos'
 import { Route as LayoutSuadminImport } from './routes/_layout/suadmin'
-import { Route as LayoutStoolPreviewImport } from './routes/_layout/stool-preview'
 import { Route as LayoutSettingsImport } from './routes/_layout/settings'
 import { Route as LayoutPrivacyImport } from './routes/_layout/privacy'
 import { Route as LayoutPopUpShopImport } from './routes/_layout/pop-up-shop'
 import { Route as LayoutLogsImport } from './routes/_layout/logs'
 import { Route as LayoutItemsImport } from './routes/_layout/items'
-import { Route as LayoutItemColoursImport } from './routes/_layout/item-colours'
 import { Route as LayoutItemImport } from './routes/_layout/item'
 import { Route as LayoutImpressumImport } from './routes/_layout/impressum'
 import { Route as LayoutFindUsImport } from './routes/_layout/find-us'
@@ -78,11 +76,6 @@ const LayoutSuadminRoute = LayoutSuadminImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 
-const LayoutStoolPreviewRoute = LayoutStoolPreviewImport.update({
-  path: '/stool-preview',
-  getParentRoute: () => LayoutRoute,
-} as any)
-
 const LayoutSettingsRoute = LayoutSettingsImport.update({
   path: '/settings',
   getParentRoute: () => LayoutRoute,
@@ -105,11 +98,6 @@ const LayoutLogsRoute = LayoutLogsImport.update({
 
 const LayoutItemsRoute = LayoutItemsImport.update({
   path: '/items',
-  getParentRoute: () => LayoutRoute,
-} as any)
-
-const LayoutItemColoursRoute = LayoutItemColoursImport.update({
-  path: '/item-colours',
   getParentRoute: () => LayoutRoute,
 } as any)
 
@@ -206,10 +194,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutItemImport
       parentRoute: typeof LayoutImport
     }
-    '/_layout/item-colours': {
-      preLoaderRoute: typeof LayoutItemColoursImport
-      parentRoute: typeof LayoutImport
-    }
     '/_layout/items': {
       preLoaderRoute: typeof LayoutItemsImport
       parentRoute: typeof LayoutImport
@@ -228,10 +212,6 @@ declare module '@tanstack/react-router' {
     }
     '/_layout/settings': {
       preLoaderRoute: typeof LayoutSettingsImport
-      parentRoute: typeof LayoutImport
-    }
-    '/_layout/stool-preview': {
-      preLoaderRoute: typeof LayoutStoolPreviewImport
       parentRoute: typeof LayoutImport
     }
     '/_layout/suadmin': {
@@ -272,13 +252,11 @@ export const routeTree = rootRoute.addChildren([
     LayoutFindUsRoute,
     LayoutImpressumRoute,
     LayoutItemRoute,
-    LayoutItemColoursRoute,
     LayoutItemsRoute,
     LayoutLogsRoute,
     LayoutPopUpShopRoute,
     LayoutPrivacyRoute,
     LayoutSettingsRoute,
-    LayoutStoolPreviewRoute,
     LayoutSuadminRoute,
     LayoutTodosRoute,
     LayoutVerificationFailedRoute,

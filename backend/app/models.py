@@ -7,7 +7,6 @@ from pydantic import EmailStr, field_validator
 from enum import Enum
 from sqlalchemy import JSON, Column, String, DateTime, UniqueConstraint
 from sqlmodel import Field, Relationship, SQLModel
-from app.colour_picker_models import ColourPickerPublic
 
 
 # Shared properties
@@ -177,23 +176,6 @@ class ItemWithPermissions(SQLModel):
     """Item data with edit permissions"""
     item: ItemPublic
     can_edit: bool = False
-    colour_picker: ColourPickerPublic | None = None
-    has_colour_picker: bool = False
-
-
-class ItemColourPicker(SQLModel, table=True):
-    item_id: uuid.UUID = Field(
-        primary_key=True, foreign_key="item.id", ondelete="CASCADE"
-    )
-    revision: int = 0
-    draft: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
-    published: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
-    updated_at: datetime = Field(default_factory=datetime.utcnow)
-
-
-class ColourPickerGarbage(SQLModel, table=True):
-    """Durable cleanup work, including assets of a deleted item."""
-    key: str = Field(primary_key=True, max_length=250)
 
 
 class ItemsPublic(SQLModel):

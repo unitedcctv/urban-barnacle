@@ -29,11 +29,6 @@ import {
   itemsReadItem,
 } from "../../client/sdk.gen.ts"
 import EditItem from "../../components/Items/EditItem.tsx"
-import StoolColourPicker from "../../components/Items/StoolColourPicker"
-import {
-  enquiryMessage,
-  storeEnquiry,
-} from "../../components/Items/colourPicker"
 import { useCart } from "../../context/CartContext"
 import useCustomToast from "../../hooks/useCustomToast"
 
@@ -152,7 +147,6 @@ function Item({ item: propItem }: { item: ItemPublic }) {
 
   // Get the actual item data
   const currentItem = itemData?.item || itemData
-  const stoolDesign = itemData?.colour_picker
 
   // Color mode values
   const cardBg = useColorModeValue("ui.white", "ui.dark")
@@ -162,20 +156,6 @@ function Item({ item: propItem }: { item: ItemPublic }) {
   return (
     <Container maxW="container.lg" py={8}>
       <VStack spacing={8} w="full">
-        {stoolDesign && (
-          <StoolColourPicker
-            key={`${currentItem.id}-${stoolDesign.version}`}
-            config={stoolDesign}
-            onEnquire={(colours) => {
-              try {
-                const draft = storeEnquiry(enquiryMessage(currentItem, stoolDesign, colours))
-                navigate({ to: "/contact", search: { subject: currentItem.title.slice(0, 255), draft } })
-              } catch (error) {
-                showToast("Enquiry", (error as Error).message, "error")
-              }
-            }}
-          />
-        )}
         {/* Item Images Carousel */}
         {imagesArray.length > 0 && (
           <Box w="full">
@@ -281,7 +261,7 @@ function Item({ item: propItem }: { item: ItemPublic }) {
                   }
                   size="lg"
                 >
-                  {stoolDesign ? "Enquire about the original piece" : "Enquiries"}
+                  Enquiries
                 </Button>
 
                 {/* Add to Cart - visible to buyers when item has a price and isn't sold */}
@@ -301,8 +281,7 @@ function Item({ item: propItem }: { item: ItemPublic }) {
                       isDisabled={buttonsDisabled}
                       size="lg"
                     >
-                      {stoolDesign ? "Buy original piece" : "Add to Cart"} - €
-                      {currentItem.price.toFixed(2)}
+                      Add to Cart - €{currentItem.price.toFixed(2)}
                     </Button>
                   )
                 )}
@@ -333,7 +312,6 @@ function Item({ item: propItem }: { item: ItemPublic }) {
           <ModalBody>
             {currentItem && (
               <EditItem
-                hasPicker={itemData.has_colour_picker}
                 item={currentItem}
                 onSuccess={handleEditSuccess}
                 onDelete={handleDelete}

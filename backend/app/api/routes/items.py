@@ -3,7 +3,7 @@ import uuid
 from typing import Any
 import logging
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 from sqlmodel import func, select
 from sqlalchemy.orm import selectinload
@@ -12,9 +12,6 @@ from app.api.deps import CurrentUser, OptionalCurrentUser, SessionDep
 from app.core.config import settings
 from app.core.storage import delete_from_bunnycdn
 from app.models import Item, ItemCreate, ItemImage, ItemPublic, ItemsPublic, ItemUpdate, ItemWithPermissions, Message
-from app.models import ItemColourPicker
-from app.colour_picker_models import Published
-from app.services.colour_picker_state import public_picker, queue_cleanup, row_assets, run_cleanup
 
 router = APIRouter(prefix="/items", tags=["items"])
 
@@ -104,15 +101,9 @@ def read_item(request: Request, session: SessionDep, current_user: OptionalCurre
         )
     
     # Return item with edit permissions
-    picker = session.get(ItemColourPicker, id)
     return ItemWithPermissions(
         item=item_public,
-        can_edit=can_edit,
-        has_colour_picker=bool(picker) if can_edit else False,
-        colour_picker=public_picker(
-            session, Published.model_validate(picker.published)
-            if picker and picker.published else None,
-        ),
+        can_edit=can_edit
     )
 
 
@@ -224,8 +215,7 @@ def update_item(
 
 @router.delete("/{id}")
 async def delete_item(
-    session: SessionDep, current_user: CurrentUser, id: uuid.UUID,
-    background_tasks: BackgroundTasks,
+    session: SessionDep, current_user: CurrentUser, id: uuid.UUID
 ) -> Message:
     """
     Delete an item and its associated images.
@@ -264,12 +254,7 @@ async def delete_item(
             except Exception as e:
                 logging.error(f"Failed to delete file {image.path}: {e}")
     
-    picker = session.get(ItemColourPicker, id)
-    if picker:
-        queue_cleanup(session, [asset.key for asset in row_assets(picker).values()])
-        session.delete(picker)
     # Delete item (cascade will handle database records)
     session.delete(item)
     session.commit()
-    background_tasks.add_task(run_cleanup)
     return Message(message="Item deleted successfully")

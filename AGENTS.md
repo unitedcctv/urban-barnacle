@@ -6,7 +6,7 @@
 - Frontend typecheck: `cd frontend && npx tsc -p tsconfig.build.json`
 - Frontend build: `cd frontend && npm run build`
 - Home-page browser tests: `cd frontend && npx playwright test tests/home.spec.ts --project=chromium --no-deps --reporter=line` (mocked API, no backend/auth setup required; install Chromium with `npx playwright install chromium` if missing). As of 2026-12-22, 12 holding-page `toBeInViewport` tests in this file already fail on `main`.
-- Filament and colour picker browser tests run the same way: `tests/filament.spec.ts`, `tests/stool-colours.spec.ts`.
+- Filament browser tests run the same way: `tests/filament.spec.ts`.
 - Bambu import: `backend/app/services/bambu_filaments.py` reads the EU PETG Basic page's JSON-LD and Bambu's hex table PDF (linked from that page; English colour names are mapped to Bambu colour codes in `HEX_TABLE_COLOUR_CODES`).
 - Lint: `npx biome check` (note: some committed files are not biome-clean; `npm run lint` applies unsafe fixes — review its diff before committing)
 
@@ -16,6 +16,7 @@
 - Developers with existing local databases must run `cd backend && uv run alembic upgrade head` (or rebuild the DB) after pulling changes that add migrations.
 - `prestart.sh` drops and rebuilds the whole schema if `alembic upgrade head` fails, so data migrations must never raise on unexpected rows. Rehearse them on a scratch database (e.g. `POSTGRES_DB=<scratch> uv run alembic upgrade head`).
 - The `merge_filament_colours` migration (2026-12) merged Bambu refill/spool filament rows into one row per colour (`supplier_colour_code`, `supplier_variants`, separate `spools`/`refills` counts) and remapped colour picker filament IDs. It is irreversible.
+- The `drop_item_colour_picker` migration (2026-12) removed the item colour picker feature (`itemcolourpicker`, `colourpickergarbage` tables, editor, customer picker and colour enquiries). Pillow/numpy were removed with it. The filament `available_for_stools` flag and public `/filaments/palette` endpoint remain.
 - The `drop_producer_and_review` migration (2026-08) removed the producer/producerimage/review tables and `item.producer_id` — producers and reviews no longer exist in the domain model; do not reintroduce them.
 
 ## Frontend API client

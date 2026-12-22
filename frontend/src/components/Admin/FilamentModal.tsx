@@ -237,9 +237,9 @@ const FilamentModal = ({ isOpen, onClose, filament }: FilamentModalProps) => {
               Available for stools
             </Checkbox>
             <FormHelperText>
-              Offer this material in the stool colour picker. A valid hex code
-              is required for it to appear. Availability is independent of spool
-              stock.
+              Include this material in the public stool colour palette. A valid
+              hex code is required for it to appear. Availability is independent
+              of spool stock.
             </FormHelperText>
           </FormControl>
           <FormControl mt={4} isInvalid={!!errors.material}>

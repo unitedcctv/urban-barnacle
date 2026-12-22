@@ -247,47 +247,13 @@ Traefik UI: http://localhost.tiangolo.com:8090
 
 MailCatcher: http://localhost.tiangolo.com:1080
 
-## Stool colour preview
+## Stool colour palette
 
-Visit `http://localhost:5173/stool-preview` during frontend development to try the
-photo treatment with labelled sample colours. This proof page needs no backend
-and returns a not-found page in production.
+In the filament editor, set a valid hex colour and select **Available for
+stools** for each suitable material. This flag is curated independently of
+local spool quantities and survives supplier refreshes. The public
+`/api/v1/filaments/palette` endpoint returns only approved colours with hex
+values and their public references.
 
-To enable the real picker on a product:
-
-1. Run `cd backend && uv sync && uv run alembic upgrade head` (Pillow and NumPy
-   are included). No products are configured automatically.
-2. In the filament editor, set a valid hex colour and select **Available for
-   stools** for each suitable material. This flag is curated independently of
-   local spool quantities and survives supplier refreshes.
-3. As the owner or a superuser, open **Edit Item → Add colour picker**. Upload
-   a single-frame PNG, JPEG or WebP (20 MB / 20 MP maximum), or select a managed
-   gallery image. A separate copy is saved, cropped around transparent content
-   and scaled to at most 2048 pixels per side. Outline opaque photos first.
-4. Place the rim at the left, centre and right. Top fills the area above the
-   rim by default. Select Body and Pattern in turn and tap their pigments.
-   Adjust tolerance, sample the emblem within its bounds and protect small
-   details. Add regions for separate parts (up to eight). Generate, inspect
-   each mask and fixed details, paint corrections and regenerate as needed.
-5. Choose allowed colours and defaults per region. Check high contrast and
-   equal colours, then confirm the logo and publish. Generation saves a draft;
-   only publication replaces the customer preview. Unpublish keeps the draft.
-   No product ID build setting or rebuild is required.
-
-Picker media uses existing public local/CDN storage. Draft recipes are restricted
-to editors; storage URLs are not private. Failed asset deletions are queued in
-Postgres. Retry a batch from `backend` with
-`uv run python scripts/cleanup-colour-picker-assets.py`.
-
-The public `/api/v1/filaments/palette` endpoint returns only approved colours
-with hex values and their public references. Custom selections prefill the
-existing contact form; the customer must submit it to send an enquiry.
-Purchasing the original piece is a separate action.
-
-The original `frontend/public/assets/stools/splash/` treatment is a reference
-only. From the repository root run `uv run --project backend python
-scripts/prove-colour-picker.py` to compare all six guided recipes in
-`/tmp/colour-picker-proof/`. Reflective surfaces and fine edges need visual review.
-Browser checks: `cd frontend && npx playwright test tests/stool-colours.spec.ts
---project=chromium --no-deps`. Use only an isolated disposable Postgres database
-for pytest: its fixtures clear tables.
+Use only an isolated disposable Postgres database for pytest: its fixtures
+clear tables.
