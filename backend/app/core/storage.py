@@ -2,7 +2,6 @@
 Shared storage utilities for uploading and deleting files to BunnyCDN and local storage.
 """
 import uuid
-from urllib.parse import unquote, urlparse
 from logging import getLogger
 from pathlib import Path
 
@@ -10,112 +9,6 @@ import requests  # type: ignore
 from fastapi import HTTPException, UploadFile
 
 from app.core.config import CDNFolder, settings
-from app.colour_picker_models import Asset
-
-MAX_RASTER_BYTES = 20 * 1024 * 1024
-
-
-def _managed_key(key: str) -> str:
-    parts = Path(key).parts
-    if (
-        not parts or Path(key).is_absolute() or ".." in parts
-        or "\\" in key or "?" in key or "#" in key
-    ):
-        raise ValueError("Invalid managed asset key.")
-    return key
-
-
-def read_managed_raster(key: str) -> bytes:
-    key = _managed_key(key)
-    if settings.bunnycdn_enabled:
-        url = f"https://storage.bunnycdn.com/{settings.BUNNYCDN_STORAGE_ZONE}/{key}"
-        with requests.get(
-            url, headers={"AccessKey": settings.BUNNYCDN_API_KEY},
-            timeout=(5, 20), stream=True, allow_redirects=False,
-        ) as response:
-            if response.status_code != 200:
-                raise ValueError("The source image could not be read from storage.")
-            chunks, length = [], 0
-            for chunk in response.iter_content(65536):
-                length += len(chunk)
-                if length > MAX_RASTER_BYTES:
-                    raise ValueError("The source image exceeds 20 MB.")
-                chunks.append(chunk)
-            return b"".join(chunks)
-    root = settings.UPLOAD_DIR.resolve()
-    path = (root / key).resolve()
-    if not path.is_relative_to(root):
-        raise ValueError("Invalid managed asset path.")
-    with path.open("rb") as stream:
-        content = stream.read(MAX_RASTER_BYTES + 1)
-    if len(content) > MAX_RASTER_BYTES:
-        raise ValueError("The source image exceeds 20 MB.")
-    return content
-
-
-def gallery_raster_key(url: str) -> str:
-    """Resolve only our own storage URLs; gallery URLs are never fetched directly."""
-    parsed = urlparse(url)
-    if parsed.query or parsed.fragment:
-        raise ValueError("Upload a copy of this image to prepare a picker.")
-    if settings.bunnycdn_enabled:
-        expected = f"{settings.BUNNYCDN_STORAGE_ZONE}.b-cdn.net"
-        if parsed.scheme != "https" or parsed.netloc != expected:
-            raise ValueError("Upload a copy of this externally hosted image.")
-        key = unquote(parsed.path.lstrip("/"))
-    else:
-        backend = urlparse(str(settings.BACKEND_HOST))
-        if parsed.netloc and (parsed.scheme, parsed.netloc) != (backend.scheme, backend.netloc):
-            raise ValueError("Upload a copy of this externally hosted image.")
-        if not parsed.path.startswith("/uploads/"):
-            raise ValueError("The image does not belong to managed storage.")
-        key = unquote(parsed.path[len("/uploads/"):])
-    return _managed_key(key)
-
-
-def picker_asset(asset_id: uuid.UUID) -> Asset:
-    key = f"{CDNFolder.COLOUR_PICKERS.value}/{asset_id}.png"
-    prefix = (
-        f"https://{settings.BUNNYCDN_STORAGE_ZONE}.b-cdn.net"
-        if settings.bunnycdn_enabled else f"{str(settings.BACKEND_HOST).rstrip('/')}/uploads"
-    )
-    return Asset(id=asset_id, key=key, url=f"{prefix}/{key}")
-
-
-def write_picker_asset(asset: Asset, content: bytes) -> None:
-    if asset.key != f"{CDNFolder.COLOUR_PICKERS.value}/{asset.id}.png":
-        raise ValueError("Invalid picker asset.")
-    if settings.bunnycdn_enabled:
-        response = requests.put(
-            f"https://storage.bunnycdn.com/{settings.BUNNYCDN_STORAGE_ZONE}/{asset.key}",
-            data=content, headers={
-                "AccessKey": settings.BUNNYCDN_API_KEY, "Content-Type": "image/png",
-            }, timeout=(5, 20), allow_redirects=False,
-        )
-        if response.status_code not in (200, 201):
-            raise ValueError("Could not save the preview image.")
-    else:
-        path = settings.UPLOAD_DIR / asset.key
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(content)
-
-
-def delete_picker_asset(key: str) -> None:
-    # This helper cannot delete other types of uploaded files.
-    prefix, filename = _managed_key(key).split("/", 1)
-    if prefix != CDNFolder.COLOUR_PICKERS.value or not filename.endswith(".png"):
-        raise ValueError("Invalid picker cleanup key.")
-    uuid.UUID(filename[:-4])
-    if settings.bunnycdn_enabled:
-        response = requests.delete(
-            f"https://storage.bunnycdn.com/{settings.BUNNYCDN_STORAGE_ZONE}/{key}",
-            headers={"AccessKey": settings.BUNNYCDN_API_KEY},
-            timeout=(5, 20), allow_redirects=False,
-        )
-        if response.status_code not in (200, 204, 404):
-            raise ValueError("Could not remove the preview image.")
-    else:
-        (settings.UPLOAD_DIR / key).unlink(missing_ok=True)
 
 logger = getLogger(__name__)
 logger.setLevel("INFO")

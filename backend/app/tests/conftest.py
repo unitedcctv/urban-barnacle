@@ -9,8 +9,6 @@ from app.core.db import engine, init_db
 from app.main import app
 from app.models import (
     ContactEnquiry,
-    ColourPickerGarbage,
-    ItemColourPicker,
     EmailLog,
     Filament,
     Item,
@@ -27,8 +25,6 @@ from app.tests.utils.utils import get_superuser_token_headers
 def clear_database(session: Session) -> None:
     session.rollback()
     for model in (
-        ColourPickerGarbage,
-        ItemColourPicker,
         TodoLink,
         Todo,
         NfcTag,
