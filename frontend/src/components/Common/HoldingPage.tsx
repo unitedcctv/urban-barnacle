@@ -59,20 +59,10 @@ export default function HoldingPage({ onExplore }: HoldingPageProps) {
         flexShrink={0}
         sx={{ "@media (max-height: 500px)": { fontSize: "14px" } }}
       >
-        Made in Berlin
+        We turn client ideas into original and unique personal pieces.
         <br />
-        Customised for you
+        No mass-production, just your design built for you.
       </Text>
-      <Image
-        src={selectionImage}
-        alt="A selection of colourful customised stools"
-        w="min(1200px, 100%)"
-        h="auto"
-        maxH="18dvh"
-        objectFit="contain"
-        flexShrink={0}
-        sx={{ "@media (max-height: 500px)": { maxHeight: "12dvh" } }}
-      />
       {onExplore && (
         <IconButton
           aria-label="Scroll to explore"
