@@ -591,11 +591,18 @@ class StoolColourPublic(SQLModel):
     manufacturer: str
 
 
+class FilamentImportRequest(SQLModel):
+    product: Literal[
+        "petg-basic", "pla-basic", "pla-matte", "pla-translucent", "tpu-95a-hf"
+    ] = "petg-basic"
+
+
 class FilamentImportResult(SQLModel):
     imported: int
     checked_at: datetime
     hex_updated: int = 0
     hex_error: Optional[str] = None
+    product_name: Optional[str] = None
 
 
 class FilamentStockAdjustment(SQLModel):

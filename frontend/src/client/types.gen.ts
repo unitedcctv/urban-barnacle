@@ -238,6 +238,21 @@ export type FilamentCreate = {
 }
 
 /**
+ * FilamentImportRequest
+ */
+export type FilamentImportRequest = {
+  /**
+   * Product
+   */
+  product?:
+    | "petg-basic"
+    | "pla-basic"
+    | "pla-matte"
+    | "pla-translucent"
+    | "tpu-95a-hf"
+}
+
+/**
  * FilamentImportResult
  */
 export type FilamentImportResult = {
@@ -257,6 +272,10 @@ export type FilamentImportResult = {
    * Hex Error
    */
   hex_error?: string | null
+  /**
+   * Product Name
+   */
+  product_name?: string | null
 }
 
 /**
@@ -2778,11 +2797,24 @@ export type FilamentsCreateFilamentResponse =
   FilamentsCreateFilamentResponses[keyof FilamentsCreateFilamentResponses]
 
 export type FilamentsImportBambuEuData = {
-  body?: never
+  /**
+   * Body
+   */
+  body?: FilamentImportRequest | null
   path?: never
   query?: never
   url: "/api/v1/filaments/import-bambu-eu"
 }
+
+export type FilamentsImportBambuEuErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type FilamentsImportBambuEuError =
+  FilamentsImportBambuEuErrors[keyof FilamentsImportBambuEuErrors]
 
 export type FilamentsImportBambuEuResponses = {
   /**

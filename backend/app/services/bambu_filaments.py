@@ -16,14 +16,13 @@ from app.models import (
     FilamentSupplierVariants,
 )
 
-PRODUCT_URL = "https://eu.store.bambulab.com/de/products/petg-basic"
-PRODUCT_NAME = "PETG Basic"
 EU_HOST = "eu.store.bambulab.com"
 HEX_TABLE_HOST = "store.bblcdn.com"
 MAX_HEX_TABLE_BYTES = 5 * 1024 * 1024
 
 PACKAGING = {
     "Nachfüllpackung": "refill",
+    "Nachfüllung": "refill",
     "Refill": "refill",
     "Filament mit Spule": "spool",
     "Filament with spool": "spool",
@@ -49,6 +48,82 @@ HEX_TABLE_COLOUR_CODES = {
     "Hot Pink": "30702",
     "Dark Brown": "30800",
 }
+
+
+class BambuProduct(BaseModel):
+    """One Bambu EU store product page that can be imported."""
+
+    key: str
+    name: str  # JSON-LD ProductGroup name on the product page
+    slug: str  # URL slug on the EU store
+    material: FilamentMaterial
+    # English hex-table colour name -> Bambu colour code. Empty when the
+    # product page links no hex table (hex codes are then left untouched).
+    colour_codes: dict[str, str] = {}
+
+    @property
+    def url(self) -> str:
+        return f"https://{EU_HOST}/de/products/{self.slug}"
+
+
+BAMBU_PRODUCTS: dict[str, BambuProduct] = {
+    "petg-basic": BambuProduct(
+        key="petg-basic",
+        name="PETG Basic",
+        slug="petg-basic",
+        material=FilamentMaterial.PETG,
+        colour_codes=HEX_TABLE_COLOUR_CODES,
+    ),
+    "pla-basic": BambuProduct(
+        key="pla-basic",
+        name="PLA Basic",
+        slug="pla-basic-filament",
+        material=FilamentMaterial.PLA,
+    ),
+    "pla-matte": BambuProduct(
+        key="pla-matte",
+        name="PLA Matte",
+        slug="pla-matte",
+        material=FilamentMaterial.PLA,
+    ),
+    "pla-translucent": BambuProduct(
+        key="pla-translucent",
+        name="PLA Translucent",
+        slug="pla-translucent",
+        material=FilamentMaterial.PLA,
+        colour_codes={
+            "Teal": "13612",
+            "Light Jade": "13510",
+            "Blue": "13611",
+            "Mellow Yellow": "13410",
+            "Purple": "13710",
+            "Cherry Pink": "13211",
+            "Orange": "13301",
+            "Ice Blue": "13610",
+            "Red": "13210",
+            "Lavender": "13711",
+        },
+    ),
+    "tpu-95a-hf": BambuProduct(
+        key="tpu-95a-hf",
+        name="TPU 95A HF",
+        slug="tpu-95a-hf",
+        material=FilamentMaterial.TPU,
+        colour_codes={
+            "White": "51102",
+            "Gray": "51101",
+            "Yellow": "51400",
+            "Blue": "51600",
+            "Red": "51200",
+            "Black": "51100",
+        },
+    ),
+}
+
+# Backwards-compatible aliases for the original single product.
+DEFAULT_PRODUCT = BAMBU_PRODUCTS["petg-basic"]
+PRODUCT_URL = DEFAULT_PRODUCT.url
+PRODUCT_NAME = DEFAULT_PRODUCT.name
 
 
 class CatalogueError(ValueError):
@@ -94,12 +169,12 @@ class _Variant(BaseModel):
     offers: _Offer
 
 
-def _is_eu_product(url: str) -> bool:
+def _is_eu_product(url: str, product: BambuProduct) -> bool:
     parsed = urlparse(url)
     return (
         parsed.scheme == "https"
         and parsed.netloc == EU_HOST
-        and parsed.path in ("/products/petg-basic", "/de/products/petg-basic")
+        and parsed.path in (f"/products/{product.slug}", f"/de/products/{product.slug}")
     )
 
 
@@ -111,7 +186,9 @@ def split_colour(name: str) -> tuple[str, str]:
     return match.group(1), match.group(2)
 
 
-def parse_catalogue(html: str) -> list[Filament]:
+def parse_catalogue(
+    html: str, product: BambuProduct = DEFAULT_PRODUCT
+) -> list[Filament]:
     """One Filament per colour, with its refill and spool options as variants."""
     parser = _ProductScripts()
     parser.feed(html)
@@ -125,25 +202,27 @@ def parse_catalogue(html: str) -> list[Filament]:
                 for item in documents
                 if isinstance(item, dict)
                 and item.get("@type") == "ProductGroup"
-                and item.get("name") == PRODUCT_NAME
+                and item.get("name") == product.name
             )
         if len(groups) != 1:
-            raise CatalogueError("The PETG Basic catalogue was not found.")
+            raise CatalogueError(f"The {product.name} catalogue was not found.")
         group = groups[0]
-        if not _is_eu_product(group.get("url", "")):
+        if not _is_eu_product(group.get("url", ""), product):
             raise CatalogueError("The supplier returned a non-EU catalogue.")
         variants = group.get("hasVariant")
         if not isinstance(variants, list) or not variants:
             raise CatalogueError("The supplier returned no filament variants.")
-        product = {key: value for key, value in group.items() if key != "hasVariant"}
+        product_data = {
+            key: value for key, value in group.items() if key != "hasVariant"
+        }
         colours: dict[str, dict[str, Any]] = {}
         seen = set()
         for raw in variants:
             variant = _Variant.model_validate(raw)
             offer = variant.offers
-            if offer.priceCurrency != "EUR" or not _is_eu_product(offer.url):
+            if offer.priceCurrency != "EUR" or not _is_eu_product(offer.url, product):
                 raise CatalogueError("The supplier returned non-EU variant data.")
-            prefix = f"{PRODUCT_NAME} - "
+            prefix = f"{product.name} - "
             if not variant.name.startswith(prefix):
                 raise CatalogueError("Unexpected filament variant name.")
             colour_name, packaging, weight = variant.name.removeprefix(prefix).split(" / ")
@@ -173,7 +252,7 @@ def parse_catalogue(html: str) -> list[Filament]:
                 name=f"{packaging.strip()} / {weight.strip()}",
                 price=offer.price,
                 availability=status,
-                purchase_url=f"{PRODUCT_URL}?id={variant.sku}",
+                purchase_url=f"{product.url}?id={variant.sku}",
             )
             entry["raw"][kind] = raw
         filaments = []
@@ -184,14 +263,17 @@ def parse_catalogue(html: str) -> list[Filament]:
                 Filament.model_validate(
                     {
                         "colour": entry["colour"],
-                        "material": FilamentMaterial.PETG,
+                        "material": product.material,
                         "manufacturer": "Bambu Lab",
                         "price": primary.price,
                         "purchase_url": primary.purchase_url,
-                        "product_name": PRODUCT_NAME,
+                        "product_name": product.name,
                         "supplier_colour_code": code,
                         "supplier_variants": options.model_dump(mode="json"),
-                        "supplier_data": {"product": product, "variants": entry["raw"]},
+                        "supplier_data": {
+                            "product": product_data,
+                            "variants": entry["raw"],
+                        },
                     }
                 )
             )
@@ -202,11 +284,11 @@ def parse_catalogue(html: str) -> list[Filament]:
         ) from exc
 
 
-def fetch_product_page() -> str:
+def fetch_product_page(product: BambuProduct = DEFAULT_PRODUCT) -> str:
     # This is the store's region-selection cookie. Never accept a UK redirect,
     # even when the server or the administrator uses a VPN.
     response = httpx.get(
-        PRODUCT_URL,
+        product.url,
         cookies={"skr": "yes", "NEXT_LOCALE": "de"},
         follow_redirects=False,
         timeout=30,
@@ -235,7 +317,9 @@ def _pdf_text(literal: bytes) -> str:
     return re.sub(rb"\\([0-7]{1,3}|.)", unescape, literal).decode("latin-1").strip()
 
 
-def parse_hex_table(pdf: bytes) -> dict[str, str]:
+def parse_hex_table(
+    pdf: bytes, colour_codes: dict[str, str] = HEX_TABLE_COLOUR_CODES
+) -> dict[str, str]:
     """Map Bambu colour numbers to '#RRGGBB' from the tagged hex table PDF.
 
     The table pairs each colour name with a following 'Hex:#RRGGBB' label.
@@ -249,7 +333,7 @@ def parse_hex_table(pdf: bytes) -> dict[str, str]:
     codes: dict[str, str] = {}
     for name, label in zip(labels, labels[1:]):
         match = re.fullmatch(r"Hex\s*:\s*(#[0-9A-Fa-f]{6})", label)
-        code = HEX_TABLE_COLOUR_CODES.get(name)
+        code = colour_codes.get(name)
         if match and code:
             codes[code] = match.group(1).upper()
     if not codes:
@@ -257,9 +341,11 @@ def parse_hex_table(pdf: bytes) -> dict[str, str]:
     return codes
 
 
-def fetch_hex_codes(html: str) -> dict[str, str]:
+def fetch_hex_codes(
+    html: str, product: BambuProduct = DEFAULT_PRODUCT
+) -> dict[str, str]:
     response = httpx.get(hex_table_url(html), follow_redirects=False, timeout=30)
     response.raise_for_status()
     if len(response.content) > MAX_HEX_TABLE_BYTES:
         raise HexTableError("The hex code table is too large.")
-    return parse_hex_table(response.content)
+    return parse_hex_table(response.content, product.colour_codes)

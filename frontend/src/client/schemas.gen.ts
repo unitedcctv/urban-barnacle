@@ -408,6 +408,25 @@ export const FilamentCreateSchema = {
   title: "FilamentCreate",
 } as const
 
+export const FilamentImportRequestSchema = {
+  properties: {
+    product: {
+      type: "string",
+      enum: [
+        "petg-basic",
+        "pla-basic",
+        "pla-matte",
+        "pla-translucent",
+        "tpu-95a-hf",
+      ],
+      title: "Product",
+      default: "petg-basic",
+    },
+  },
+  type: "object",
+  title: "FilamentImportRequest",
+} as const
+
 export const FilamentImportResultSchema = {
   properties: {
     imported: {
@@ -434,6 +453,17 @@ export const FilamentImportResultSchema = {
         },
       ],
       title: "Hex Error",
+    },
+    product_name: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Product Name",
     },
   },
   type: "object",

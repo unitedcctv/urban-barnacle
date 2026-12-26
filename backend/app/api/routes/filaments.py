@@ -11,6 +11,7 @@ from app.api.deps import SessionDep, get_current_active_superuser
 from app.models import (
     Filament,
     FilamentCreate,
+    FilamentImportRequest,
     FilamentImportResult,
     FilamentPublic,
     FilamentsPublic,
@@ -20,7 +21,7 @@ from app.models import (
     StoolColourPublic,
 )
 from app.services.bambu_filaments import (
-    PRODUCT_NAME,
+    BAMBU_PRODUCTS,
     CatalogueError,
     HexTableError,
     fetch_hex_codes,
@@ -98,14 +99,17 @@ def _not_listed(
 
 
 @router.post("/import-bambu-eu", response_model=FilamentImportResult)
-def import_bambu_eu(session: SessionDep) -> FilamentImportResult:
-    """Refresh PETG Basic supplier data and Bambu's official hex codes.
+def import_bambu_eu(
+    session: SessionDep, body: FilamentImportRequest | None = None
+) -> FilamentImportResult:
+    """Refresh supplier data and Bambu's official hex codes for one product.
 
     One row per colour; local spool and refill counts are never changed.
     """
+    product = BAMBU_PRODUCTS[(body.product if body else "petg-basic")]
     try:
-        html = fetch_product_page()
-        filaments = parse_catalogue(html)
+        html = fetch_product_page(product)
+        filaments = parse_catalogue(html, product)
     except (httpx.HTTPError, CatalogueError) as exc:
         raise HTTPException(
             status_code=502,
@@ -115,7 +119,7 @@ def import_bambu_eu(session: SessionDep) -> FilamentImportResult:
     hex_codes: dict[str, str] = {}
     hex_error = None
     try:
-        hex_codes = fetch_hex_codes(html)
+        hex_codes = fetch_hex_codes(html, product)
     except (httpx.HTTPError, HexTableError):
         hex_error = "Bambu's hex code table could not be read; existing hex codes were kept."
     checked_at = datetime.now(timezone.utc)
@@ -138,7 +142,7 @@ def import_bambu_eu(session: SessionDep) -> FilamentImportResult:
         for row in session.exec(
             select(Filament)
             .where(
-                Filament.product_name == PRODUCT_NAME,
+                Filament.product_name == product.name,
                 col(Filament.supplier_colour_code).in_(codes),
             )
             .with_for_update()
@@ -169,7 +173,7 @@ def import_bambu_eu(session: SessionDep) -> FilamentImportResult:
         session.add(row)
     missing = session.exec(
         select(Filament).where(
-            Filament.product_name == PRODUCT_NAME,
+            Filament.product_name == product.name,
             col(Filament.supplier_colour_code).is_not(None),
             col(Filament.supplier_colour_code).not_in(codes),
         )
@@ -184,6 +188,7 @@ def import_bambu_eu(session: SessionDep) -> FilamentImportResult:
         checked_at=checked_at,
         hex_updated=hex_updated,
         hex_error=hex_error,
+        product_name=product.name,
     )
 
 

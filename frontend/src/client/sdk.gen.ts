@@ -27,6 +27,7 @@ import type {
   FilamentsDeleteFilamentErrors,
   FilamentsDeleteFilamentResponses,
   FilamentsImportBambuEuData,
+  FilamentsImportBambuEuErrors,
   FilamentsImportBambuEuResponses,
   FilamentsReadFilamentsData,
   FilamentsReadFilamentsResponses,
@@ -1695,7 +1696,7 @@ export const filamentsCreateFilament = <ThrowOnError extends boolean = false>(
 /**
  * Import Bambu Eu
  *
- * Refresh PETG Basic supplier data and Bambu's official hex codes.
+ * Refresh supplier data and Bambu's official hex codes for one product.
  *
  * One row per colour; local spool and refill counts are never changed.
  */
@@ -1703,13 +1704,13 @@ export const filamentsImportBambuEu = <ThrowOnError extends boolean = false>(
   options?: Options<FilamentsImportBambuEuData, ThrowOnError>,
 ): RequestResult<
   FilamentsImportBambuEuResponses,
-  unknown,
+  FilamentsImportBambuEuErrors,
   ThrowOnError,
   "data"
 > =>
   (options?.client ?? client).post<
     FilamentsImportBambuEuResponses,
-    unknown,
+    FilamentsImportBambuEuErrors,
     ThrowOnError,
     "data"
   >({
@@ -1717,6 +1718,10 @@ export const filamentsImportBambuEu = <ThrowOnError extends boolean = false>(
     security: [{ scheme: "bearer", type: "http" }],
     url: "/api/v1/filaments/import-bambu-eu",
     ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options?.headers,
+    },
   })
 
 /**

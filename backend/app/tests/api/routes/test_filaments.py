@@ -8,8 +8,9 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.config import settings
-from app.models import Filament
+from app.models import Filament, FilamentMaterial
 from app.services.bambu_filaments import (
+    BAMBU_PRODUCTS,
     PRODUCT_URL,
     CatalogueError,
     HexTableError,
@@ -173,13 +174,19 @@ def test_public_stool_palette(
 
 
 def _variant(sku: str, colour: str, packaging: str, price: float, status: str) -> dict:
+    return _variant_for(BAMBU_PRODUCTS["petg-basic"], sku, colour, packaging, price, status)
+
+
+def _variant_for(
+    product, sku: str, colour: str, packaging: str, price: float, status: str = "InStock"
+) -> dict:
     return {
         "@type": "Product",
         "sku": sku,
-        "name": f"PETG Basic - {colour} / {packaging} / 1 kg",
+        "name": f"{product.name} - {colour} / {packaging} / 1 kg",
         "image": "https://store.bblcdn.eu/swatch.png",
         "offers": {
-            "url": f"{PRODUCT_URL}?id={sku}",
+            "url": f"{product.url}?id={sku}",
             "priceCurrency": "EUR",
             "price": price,
             "availability": f"https://schema.org/{status}",
@@ -360,6 +367,97 @@ def test_import_keeps_hex_codes_when_hex_table_fails(
     white = next(e for e in _entries(client, headers) if e["supplier_colour_code"] == "30106")
     assert white["colour_hex"] == "#FFFFFF"
     assert white["supplier_variants"]["refill"]["price"] == 14.99
+
+
+def test_parse_catalogue_other_product() -> None:
+    product = BAMBU_PRODUCTS["pla-basic"]
+    catalogue = {
+        "@type": "ProductGroup",
+        "name": product.name,
+        "url": product.url,
+        "hasVariant": [
+            _variant_for(
+                product, "jade-refill", "Jade-Weiß(10100)", "Nachfüllung", 16.99
+            ),
+        ],
+    }
+    filaments = parse_catalogue(_html(catalogue, hex_link=False), product)
+    assert len(filaments) == 1
+    filament = filaments[0]
+    assert filament.material == FilamentMaterial.PLA
+    assert filament.product_name == "PLA Basic"
+    assert filament.supplier_colour_code == "10100"
+    assert filament.supplier_variants["refill"]["sku"] == "jade-refill"
+    assert filament.supplier_variants["refill"]["purchase_url"] == (
+        f"{product.url}?id=jade-refill"
+    )
+    assert filament.supplier_variants["spool"] is None
+
+
+def test_import_other_product(
+    client: TestClient, superuser_token_headers: dict[str, str], monkeypatch
+) -> None:
+    product = BAMBU_PRODUCTS["pla-translucent"]
+    catalogue = {
+        "@type": "ProductGroup",
+        "name": product.name,
+        "url": product.url,
+        "hasVariant": [
+            _variant_for(
+                product, sku, colour, "Filament mit Spule", price, status
+            )
+            for sku, colour, price, status in [
+                ("teal-spool", "Türkis (13612)", 19.99, "InStock"),
+                ("blue-spool", "Blau (13611)", 19.99, "OutOfStock"),
+            ]
+        ],
+    }
+    hex_pdf = _hex_pdf(("Teal", "#009FA1"), ("Blue", "#0047BB"))
+
+    def fake_get(url: str, **kwargs) -> httpx.Response:
+        request = httpx.Request("GET", url)
+        if url == product.url:
+            return httpx.Response(
+                200, text=_html(catalogue), request=request
+            )
+        return httpx.Response(200, content=hex_pdf, request=request)
+
+    monkeypatch.setattr("app.services.bambu_filaments.httpx.get", fake_get)
+    headers = superuser_token_headers
+    response = client.post(
+        f"{settings.API_V1_STR}/filaments/import-bambu-eu",
+        headers=headers,
+        json={"product": "pla-translucent"},
+    )
+    assert response.status_code == 200
+    result = response.json()
+    assert result["product_name"] == "PLA Translucent"
+    assert result["imported"] == 2
+    assert result["hex_updated"] == 2
+    imported = {
+        e["supplier_colour_code"]: e
+        for e in _entries(client, headers)
+        if e["product_name"] == "PLA Translucent"
+    }
+    assert set(imported) == {"13612", "13611"}
+    teal = imported["13612"]
+    assert teal["material"] == "PLA"
+    assert teal["colour"] == "Türkis"
+    assert teal["colour_hex"] == "#009FA1"
+    assert teal["supplier_variants"]["spool"]["sku"] == "teal-spool"
+    assert teal["supplier_variants"]["refill"] is None
+    assert imported["13611"]["supplier_variants"]["spool"]["availability"] == "OutOfStock"
+
+
+def test_import_rejects_unknown_product(
+    client: TestClient, superuser_token_headers: dict[str, str]
+) -> None:
+    response = client.post(
+        f"{settings.API_V1_STR}/filaments/import-bambu-eu",
+        headers=superuser_token_headers,
+        json={"product": "abs-gf"},
+    )
+    assert response.status_code == 422
 
 
 def test_parse_hex_table() -> None:
