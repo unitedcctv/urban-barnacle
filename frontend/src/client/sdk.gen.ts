@@ -1645,10 +1645,10 @@ export const filamentsReadStoolPalette = <ThrowOnError extends boolean = false>(
 /**
  * Read Material Colours
  *
- * Colours available for the given materials, with current availability.
+ * Colours available for the given Bambu products, with current availability.
  *
- * One entry per colour hex within each material; when several products share
- * a hex the best availability wins (local stock, then EU stock, then none).
+ * One entry per colour hex within each product; when several rows share a hex
+ * the best availability wins (local stock, then EU stock, then none).
  */
 export const filamentsReadMaterialColours = <
   ThrowOnError extends boolean = false,

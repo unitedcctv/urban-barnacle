@@ -946,12 +946,19 @@ export const ItemCreateSchema = {
       type: "array",
       title: "Subheadings",
     },
-    materials: {
+    products: {
       items: {
-        $ref: "#/components/schemas/FilamentMaterial",
+        type: "string",
+        enum: [
+          "petg-basic",
+          "pla-basic",
+          "pla-matte",
+          "pla-translucent",
+          "tpu-95a-hf",
+        ],
       },
       type: "array",
-      title: "Materials",
+      title: "Products",
     },
     images: {
       anyOf: [
@@ -1040,12 +1047,19 @@ export const ItemPublicSchema = {
       type: "array",
       title: "Subheadings",
     },
-    materials: {
+    products: {
       items: {
-        $ref: "#/components/schemas/FilamentMaterial",
+        type: "string",
+        enum: [
+          "petg-basic",
+          "pla-basic",
+          "pla-matte",
+          "pla-translucent",
+          "tpu-95a-hf",
+        ],
       },
       type: "array",
-      title: "Materials",
+      title: "Products",
     },
     images: {
       anyOf: [
@@ -1193,12 +1207,19 @@ export const ItemUpdateSchema = {
       type: "array",
       title: "Subheadings",
     },
-    materials: {
+    products: {
       items: {
-        $ref: "#/components/schemas/FilamentMaterial",
+        type: "string",
+        enum: [
+          "petg-basic",
+          "pla-basic",
+          "pla-matte",
+          "pla-translucent",
+          "tpu-95a-hf",
+        ],
       },
       type: "array",
-      title: "Materials",
+      title: "Products",
     },
     images: {
       anyOf: [
@@ -1298,8 +1319,9 @@ export const ItemsPublicSchema = {
 
 export const MaterialColourPublicSchema = {
   properties: {
-    material: {
-      $ref: "#/components/schemas/FilamentMaterial",
+    product: {
+      type: "string",
+      title: "Product",
     },
     colour: {
       type: "string",
@@ -1316,9 +1338,9 @@ export const MaterialColourPublicSchema = {
     },
   },
   type: "object",
-  required: ["material", "colour", "colour_hex", "availability"],
+  required: ["product", "colour", "colour_hex", "availability"],
   title: "MaterialColourPublic",
-  description: "A colour available for a material, with current availability.",
+  description: "A colour available for a product, with current availability.",
 } as const
 
 export const MessageSchema = {

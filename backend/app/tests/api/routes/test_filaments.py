@@ -472,74 +472,81 @@ def _supplier_variants(availability: str) -> dict:
     }
 
 
-def test_material_colours(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
-) -> None:
-    headers = superuser_token_headers
-    _create_filament(client, headers, colour="Local Blue", colour_hex="#0000FF", spools=1, material="PLA")
-    _create_filament(client, headers, colour="Gone", colour_hex="#00FF00", spools=0, material="PLA")
-    # Non-hex and other-material rows are excluded.
-    _create_filament(client, headers, colour_hex=None, spools=5, material="PLA")
-    _create_filament(client, headers, colour="ABS Only", colour_hex="#123456", material="ABS", spools=1)
+def test_material_colours(client: TestClient, db: Session) -> None:
+    db.add(Filament(**_filament_payload(
+        colour="Local Blue", colour_hex="#0000FF", spools=1, product_name="PLA Matte")))
+    db.add(Filament(**_filament_payload(
+        colour="Gone", colour_hex="#00FF00", spools=0, product_name="PLA Matte")))
+    # Non-hex, manually added (no product_name) and other-product rows are excluded.
+    db.add(Filament(**_filament_payload(colour_hex=None, spools=5, product_name="PLA Matte")))
+    db.add(Filament(**_filament_payload(colour="Manual", colour_hex="#ABCDEF", spools=3)))
+    db.add(Filament(**_filament_payload(
+        colour="PETG Only", colour_hex="#123456", spools=1, product_name="PETG Basic")))
     db.add(
         Filament(
-            **_filament_payload(colour="EU Red", colour_hex="#FF0000", spools=0, material="TPU"),
+            **_filament_payload(
+                colour="EU Red", colour_hex="#FF0000", spools=0, product_name="TPU 95A HF"
+            ),
             supplier_variants=_supplier_variants("InStock"),
         )
     )
     db.add(
         Filament(
-            **_filament_payload(colour="EU Gone", colour_hex="#654321", spools=0, material="TPU"),
+            **_filament_payload(
+                colour="EU Gone", colour_hex="#654321", spools=0, product_name="TPU 95A HF"
+            ),
             supplier_variants=_supplier_variants("OutOfStock"),
         )
     )
     db.commit()
 
     url = f"{settings.API_V1_STR}/filaments/material-colours"
-    response = client.get(url, params={"materials": ["PLA", "TPU"]})
+    response = client.get(url, params={"products": ["pla-matte", "tpu-95a-hf"]})
     assert response.status_code == 200
-    entries = {(e["material"], e["colour_hex"].upper()): e for e in response.json()}
+    entries = {(e["product"], e["colour_hex"].upper()): e for e in response.json()}
 
-    assert entries[("PLA", "#0000FF")]["availability"] == "ubdm"
-    assert entries[("PLA", "#00FF00")]["availability"] == "unavailable"
-    assert entries[("TPU", "#FF0000")]["availability"] == "eu"
-    assert entries[("TPU", "#654321")]["availability"] == "unavailable"
-    assert ("ABS", "#123456") not in entries
-    assert not any(e["colour"] == "Galaxy Blue" for e in response.json())
+    assert entries[("pla-matte", "#0000FF")]["availability"] == "ubdm"
+    assert entries[("pla-matte", "#00FF00")]["availability"] == "unavailable"
+    assert entries[("tpu-95a-hf", "#FF0000")]["availability"] == "eu"
+    assert entries[("tpu-95a-hf", "#654321")]["availability"] == "unavailable"
+    assert all(e["product"] in {"pla-matte", "tpu-95a-hf"} for e in entries.values())
+    assert not any(e["colour"] in {"Manual", "PETG Only", "Galaxy Blue"} for e in entries.values())
+    assert client.get(url, params={"products": ["abs-gf"]}).status_code == 422
 
 
 def test_material_colours_merges_best_availability(
-    client: TestClient, superuser_token_headers: dict[str, str], db: Session
+    client: TestClient, db: Session
 ) -> None:
     same_hex = "#102030"
     db.add(
         Filament(
-            **_filament_payload(colour="Stocked", colour_hex=same_hex, spools=1, material="PLA")
+            **_filament_payload(
+                colour="Stocked", colour_hex=same_hex, spools=1, product_name="PLA Basic"
+            )
         )
     )
     db.add(
         Filament(
             **_filament_payload(
-                colour="Supplier Only", colour_hex=same_hex.lower(), spools=0, material="PLA"
+                colour="Supplier Only",
+                colour_hex=same_hex.lower(),
+                spools=0,
+                product_name="PLA Basic",
             ),
-            supplier_variants={
-                "spool": {
-                    "sku": "s",
-                    "name": "spool",
-                    "price": 1.0,
-                    "availability": "InStock",
-                    "purchase_url": "https://eu.store.bambulab.com/products/x",
-                }
-            },
+            supplier_variants=_supplier_variants("InStock"),
         )
     )
     db.commit()
     response = client.get(
         f"{settings.API_V1_STR}/filaments/material-colours",
-        params={"materials": ["PLA"]},
+        params={"products": ["pla-basic"]},
     )
     assert response.status_code == 200
-    entries = [e for e in response.json() if e["colour_hex"].upper() == same_hex]
+    entries = [
+        e
+        for e in response.json()
+        if e["product"] == "pla-basic" and e["colour_hex"].upper() == same_hex
+    ]
     assert len(entries) == 1
     assert entries[0]["availability"] == "ubdm"
 

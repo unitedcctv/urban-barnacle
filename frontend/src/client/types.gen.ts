@@ -544,9 +544,11 @@ export type ItemCreate = {
    */
   subheadings?: Array<ItemSubheading>
   /**
-   * Materials
+   * Products
    */
-  materials?: Array<FilamentMaterial>
+  products?: Array<
+    "petg-basic" | "pla-basic" | "pla-matte" | "pla-translucent" | "tpu-95a-hf"
+  >
   /**
    * Images
    */
@@ -594,9 +596,11 @@ export type ItemPublic = {
    */
   subheadings?: Array<ItemSubheading>
   /**
-   * Materials
+   * Products
    */
-  materials?: Array<FilamentMaterial>
+  products?: Array<
+    "petg-basic" | "pla-basic" | "pla-matte" | "pla-translucent" | "tpu-95a-hf"
+  >
   /**
    * Images
    */
@@ -682,9 +686,11 @@ export type ItemUpdate = {
    */
   subheadings?: Array<ItemSubheading>
   /**
-   * Materials
+   * Products
    */
-  materials?: Array<FilamentMaterial>
+  products?: Array<
+    "petg-basic" | "pla-basic" | "pla-matte" | "pla-translucent" | "tpu-95a-hf"
+  >
   /**
    * Images
    */
@@ -745,10 +751,13 @@ export type ItemsPublic = {
 /**
  * MaterialColourPublic
  *
- * A colour available for a material, with current availability.
+ * A colour available for a product, with current availability.
  */
 export type MaterialColourPublic = {
-  material: FilamentMaterial
+  /**
+   * Product
+   */
+  product: string
   /**
    * Colour
    */
@@ -2790,9 +2799,15 @@ export type FilamentsReadMaterialColoursData = {
   path?: never
   query: {
     /**
-     * Materials
+     * Products
      */
-    materials: Array<FilamentMaterial>
+    products: Array<
+      | "petg-basic"
+      | "pla-basic"
+      | "pla-matte"
+      | "pla-translucent"
+      | "tpu-95a-hf"
+    >
   }
   url: "/api/v1/filaments/material-colours"
 }

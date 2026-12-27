@@ -23,7 +23,10 @@ import { createFileRoute, useSearch } from "@tanstack/react-router"
 import { useNavigate } from "@tanstack/react-router"
 import * as React from "react"
 import type { ItemPublic } from "../../client/index.ts"
-import type { FilamentMaterial } from "../../client/types.gen.ts"
+import {
+  type FilamentProduct,
+  PRODUCT_LABELS,
+} from "../../filamentProducts.ts"
 import {
   filamentsReadMaterialColours,
   imagesDeleteItemImages,
@@ -161,17 +164,17 @@ function Item({ item: propItem }: { item: ItemPublic }) {
 
   // Get the actual item data
   const currentItem = itemData?.item || itemData
-  const itemMaterials: FilamentMaterial[] = currentItem?.materials ?? []
+  const itemProducts: FilamentProduct[] = currentItem?.products ?? []
 
-  // Colours available for the item's assigned materials
+  // Colours available for the item's assigned filament products
   const { data: materialColours = [] } = useQuery({
-    queryKey: ["materialColours", currentItem?.id, itemMaterials],
+    queryKey: ["materialColours", currentItem?.id, itemProducts],
     queryFn: () =>
       filamentsReadMaterialColours({
-        query: { materials: itemMaterials },
+        query: { products: itemProducts },
         throwOnError: true,
       }),
-    enabled: itemMaterials.length > 0,
+    enabled: itemProducts.length > 0,
   })
 
   // Color mode values
@@ -259,21 +262,21 @@ function Item({ item: propItem }: { item: ItemPublic }) {
                   {currentItem.description}
                 </Text>
               )}
-              {itemMaterials.length > 0 && (
+              {itemProducts.length > 0 && (
                 <VStack align="start" spacing={2} pt={1}>
-                  {itemMaterials.map((material) => {
+                  {itemProducts.map((product) => {
                     const colours = materialColours.filter(
-                      (c) => c.material === material,
+                      (c) => c.product === product,
                     )
                     if (!colours.length) return null
                     return (
-                      <HStack key={material} spacing={2} flexWrap="wrap">
-                        <Text fontSize="sm" color={subtle} minW="3.5rem">
-                          {material}
+                      <HStack key={product} spacing={2} flexWrap="wrap">
+                        <Text fontSize="sm" color={subtle} minW="7rem">
+                          {PRODUCT_LABELS[product] ?? product}
                         </Text>
                         {colours.map((c) => (
                           <Box
-                            key={`${c.material}-${c.colour_hex}`}
+                            key={`${c.product}-${c.colour_hex}`}
                             title={`${c.colour} — ${AVAILABILITY_LABELS[c.availability]}`}
                             aria-label={`${c.colour} — ${AVAILABILITY_LABELS[c.availability]}`}
                             w="26px"

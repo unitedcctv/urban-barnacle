@@ -10,19 +10,20 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { useState } from "react"
 
 import { filamentsImportBambuEu } from "../../client/sdk.gen"
-import type { FilamentImportRequest } from "../../client/types.gen"
+import {
+  FILAMENT_PRODUCTS,
+  type FilamentProduct,
+  PRODUCT_LABELS,
+} from "../../filamentProducts"
 import useCustomToast from "../../hooks/useCustomToast"
 import { handleError } from "../../utils"
 
-type Product = NonNullable<FilamentImportRequest["product"]>
+type Product = FilamentProduct
 
-const PRODUCTS: [Product, string][] = [
-  ["petg-basic", "PETG Basic"],
-  ["pla-basic", "PLA Basic"],
-  ["pla-matte", "PLA Matte"],
-  ["pla-translucent", "PLA Translucent"],
-  ["tpu-95a-hf", "TPU 95A HF"],
-]
+const PRODUCTS: [Product, string][] = FILAMENT_PRODUCTS.map((p) => [
+  p,
+  PRODUCT_LABELS[p],
+])
 
 export default function ImportFilamentsButton() {
   const queryClient = useQueryClient()

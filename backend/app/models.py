@@ -88,6 +88,12 @@ class FilamentMaterial(str, Enum):
     OTHER = "Other"
 
 
+# Bambu EU store product slugs that can be imported; matches BAMBU_PRODUCTS keys
+BambuProductKey = Literal[
+    "petg-basic", "pla-basic", "pla-matte", "pla-translucent", "tpu-95a-hf"
+]
+
+
 # Shared properties
 class ItemBase(SQLModel):
     title: str = Field(min_length=1, max_length=255)
@@ -95,7 +101,7 @@ class ItemBase(SQLModel):
     subheadings: list[ItemSubheading] = Field(
         default_factory=list, sa_column=Column(JSON)
     )
-    materials: list[FilamentMaterial] = Field(
+    products: list[BambuProductKey] = Field(
         default_factory=list, sa_column=Column(JSON)
     )
     images: Optional[str] = Field(default=None)  # Store as comma-separated string
@@ -177,7 +183,7 @@ class ItemPublic(ItemBase):
             title=item.title,
             description=item.description,
             subheadings=item.subheadings or [],
-            materials=item.materials or [],
+            products=item.products or [],
             images=item.images,
             certificate=item.certificate,
             price=item.price,
@@ -597,17 +603,15 @@ class StoolColourPublic(SQLModel):
 
 
 class MaterialColourPublic(SQLModel):
-    """A colour available for a material, with current availability."""
-    material: FilamentMaterial
+    """A colour available for a product, with current availability."""
+    product: str
     colour: str
     colour_hex: str
     availability: Literal["ubdm", "eu", "unavailable"]
 
 
 class FilamentImportRequest(SQLModel):
-    product: Literal[
-        "petg-basic", "pla-basic", "pla-matte", "pla-translucent", "tpu-95a-hf"
-    ] = "petg-basic"
+    product: BambuProductKey = "petg-basic"
 
 
 class FilamentImportResult(SQLModel):

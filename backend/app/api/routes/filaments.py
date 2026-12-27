@@ -9,11 +9,11 @@ from sqlmodel import col, func, select
 
 from app.api.deps import SessionDep, get_current_active_superuser
 from app.models import (
+    BambuProductKey,
     Filament,
     FilamentCreate,
     FilamentImportRequest,
     FilamentImportResult,
-    FilamentMaterial,
     FilamentPublic,
     FilamentsPublic,
     FilamentStockAdjustment,
@@ -70,31 +70,33 @@ def _colour_availability(filament: Filament) -> str:
 
 @palette_router.get("/material-colours", response_model=list[MaterialColourPublic])
 def read_material_colours(
-    session: SessionDep, materials: list[FilamentMaterial] = Query(...)
+    session: SessionDep, products: list[BambuProductKey] = Query(...)
 ) -> Any:
-    """Colours available for the given materials, with current availability.
+    """Colours available for the given Bambu products, with current availability.
 
-    One entry per colour hex within each material; when several products share
-    a hex the best availability wins (local stock, then EU stock, then none).
+    One entry per colour hex within each product; when several rows share a hex
+    the best availability wins (local stock, then EU stock, then none).
     """
-    if not materials:
+    if not products:
         return []
+    names = [BAMBU_PRODUCTS[key].name for key in products]
+    key_by_name = {p.name: k for k, p in BAMBU_PRODUCTS.items()}
     filaments = session.exec(
         select(Filament)
         .where(
-            col(Filament.material).in_(materials),
+            col(Filament.product_name).in_(names),
             col(Filament.colour_hex).regexp_match(r"^#[0-9A-Fa-f]{6}$"),
         )
-        .order_by(Filament.material, Filament.colour)
+        .order_by(Filament.product_name, Filament.colour)
     ).all()
-    best: dict[tuple[FilamentMaterial, str], MaterialColourPublic] = {}
+    best: dict[tuple[str, str], MaterialColourPublic] = {}
     for filament in filaments:
-        key = (filament.material, (filament.colour_hex or "").upper())
+        key = (filament.product_name or "", (filament.colour_hex or "").upper())
         availability = _colour_availability(filament)
         entry = best.get(key)
         if entry is None or _AVAILABILITY_RANK[availability] < _AVAILABILITY_RANK[entry.availability]:
             best[key] = MaterialColourPublic(
-                material=filament.material,
+                product=key_by_name[filament.product_name or ""],
                 colour=filament.colour,
                 colour_hex=filament.colour_hex or "",
                 availability=availability,
