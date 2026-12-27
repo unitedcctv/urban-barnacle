@@ -263,42 +263,57 @@ function Item({ item: propItem }: { item: ItemPublic }) {
                 </Text>
               )}
               {itemProducts.length > 0 && (
-                <VStack align="start" spacing={2} pt={1}>
+                <VStack align="start" spacing={3} pt={1}>
                   {itemProducts.map((product) => {
                     const colours = materialColours.filter(
                       (c) => c.product === product,
                     )
                     if (!colours.length) return null
                     return (
-                      <HStack key={product} spacing={2} flexWrap="wrap">
+                      <HStack key={product} spacing={3} flexWrap="wrap">
                         <Text fontSize="sm" color={subtle} minW="7rem">
                           {PRODUCT_LABELS[product] ?? product}
                         </Text>
                         {colours.map((c) => (
-                          <Box
+                          <VStack
                             key={`${c.product}-${c.colour_hex}`}
+                            spacing={1}
                             title={`${c.colour} — ${AVAILABILITY_LABELS[c.availability]}`}
                             aria-label={`${c.colour} — ${AVAILABILITY_LABELS[c.availability]}`}
-                            w="26px"
-                            h="26px"
-                            borderRadius="full"
-                            border="3px solid"
-                            borderColor={RING_COLORS[c.availability]}
-                            display="flex"
-                            alignItems="center"
-                            justifyContent="center"
                           >
                             <Box
-                              w="14px"
-                              h="14px"
+                              w="8px"
+                              h="8px"
                               borderRadius="full"
-                              bg={c.colour_hex}
+                              bg={RING_COLORS[c.availability]}
                             />
-                          </Box>
+                            <Box
+                              w="22px"
+                              h="22px"
+                              bg={c.colour_hex}
+                              borderRadius="sm"
+                              border="1px solid"
+                              borderColor="blackAlpha.300"
+                            />
+                          </VStack>
                         ))}
                       </HStack>
                     )
                   })}
+                  <HStack spacing={4} fontSize="xs" color={subtle} pt={1}>
+                    <HStack spacing={1.5}>
+                      <Box w="8px" h="8px" borderRadius="full" bg={RING_COLORS.ubdm} />
+                      <Text>In stock at UBDM</Text>
+                    </HStack>
+                    <HStack spacing={1.5}>
+                      <Box w="8px" h="8px" borderRadius="full" bg={RING_COLORS.eu} />
+                      <Text>In stock at Bambu Lab</Text>
+                    </HStack>
+                    <HStack spacing={1.5}>
+                      <Box w="8px" h="8px" borderRadius="full" bg={RING_COLORS.unavailable} />
+                      <Text>Currently unavailable</Text>
+                    </HStack>
+                  </HStack>
                 </VStack>
               )}
               <HStack spacing={3} align="center">
