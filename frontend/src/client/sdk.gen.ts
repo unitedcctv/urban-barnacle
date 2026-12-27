@@ -31,6 +31,9 @@ import type {
   FilamentsImportBambuEuResponses,
   FilamentsReadFilamentsData,
   FilamentsReadFilamentsResponses,
+  FilamentsReadMaterialColoursData,
+  FilamentsReadMaterialColoursErrors,
+  FilamentsReadMaterialColoursResponses,
   FilamentsReadStoolPaletteData,
   FilamentsReadStoolPaletteResponses,
   FilamentsUpdateFilamentData,
@@ -1636,6 +1639,35 @@ export const filamentsReadStoolPalette = <ThrowOnError extends boolean = false>(
   >({
     responseStyle: "data",
     url: "/api/v1/filaments/palette",
+    ...options,
+  })
+
+/**
+ * Read Material Colours
+ *
+ * Colours available for the given materials, with current availability.
+ *
+ * One entry per colour hex within each material; when several products share
+ * a hex the best availability wins (local stock, then EU stock, then none).
+ */
+export const filamentsReadMaterialColours = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<FilamentsReadMaterialColoursData, ThrowOnError>,
+): RequestResult<
+  FilamentsReadMaterialColoursResponses,
+  FilamentsReadMaterialColoursErrors,
+  ThrowOnError,
+  "data"
+> =>
+  (options.client ?? client).get<
+    FilamentsReadMaterialColoursResponses,
+    FilamentsReadMaterialColoursErrors,
+    ThrowOnError,
+    "data"
+  >({
+    responseStyle: "data",
+    url: "/api/v1/filaments/material-colours",
     ...options,
   })
 

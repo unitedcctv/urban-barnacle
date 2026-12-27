@@ -946,6 +946,13 @@ export const ItemCreateSchema = {
       type: "array",
       title: "Subheadings",
     },
+    materials: {
+      items: {
+        $ref: "#/components/schemas/FilamentMaterial",
+      },
+      type: "array",
+      title: "Materials",
+    },
     images: {
       anyOf: [
         {
@@ -1032,6 +1039,13 @@ export const ItemPublicSchema = {
       },
       type: "array",
       title: "Subheadings",
+    },
+    materials: {
+      items: {
+        $ref: "#/components/schemas/FilamentMaterial",
+      },
+      type: "array",
+      title: "Materials",
     },
     images: {
       anyOf: [
@@ -1179,6 +1193,13 @@ export const ItemUpdateSchema = {
       type: "array",
       title: "Subheadings",
     },
+    materials: {
+      items: {
+        $ref: "#/components/schemas/FilamentMaterial",
+      },
+      type: "array",
+      title: "Materials",
+    },
     images: {
       anyOf: [
         {
@@ -1273,6 +1294,31 @@ export const ItemsPublicSchema = {
   type: "object",
   required: ["data", "count"],
   title: "ItemsPublic",
+} as const
+
+export const MaterialColourPublicSchema = {
+  properties: {
+    material: {
+      $ref: "#/components/schemas/FilamentMaterial",
+    },
+    colour: {
+      type: "string",
+      title: "Colour",
+    },
+    colour_hex: {
+      type: "string",
+      title: "Colour Hex",
+    },
+    availability: {
+      type: "string",
+      enum: ["ubdm", "eu", "unavailable"],
+      title: "Availability",
+    },
+  },
+  type: "object",
+  required: ["material", "colour", "colour_hex", "availability"],
+  title: "MaterialColourPublic",
+  description: "A colour available for a material, with current availability.",
 } as const
 
 export const MessageSchema = {

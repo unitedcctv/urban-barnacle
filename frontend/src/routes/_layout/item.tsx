@@ -23,7 +23,9 @@ import { createFileRoute, useSearch } from "@tanstack/react-router"
 import { useNavigate } from "@tanstack/react-router"
 import * as React from "react"
 import type { ItemPublic } from "../../client/index.ts"
+import type { FilamentMaterial } from "../../client/types.gen.ts"
 import {
+  filamentsReadMaterialColours,
   imagesDeleteItemImages,
   itemsDeleteItem,
   itemsReadItem,
@@ -35,6 +37,18 @@ import useCustomToast from "../../hooks/useCustomToast"
 export const Route = createFileRoute("/_layout/item")({
   component: Item,
 })
+
+const RING_COLORS = {
+  ubdm: "green.400",
+  eu: "yellow.400",
+  unavailable: "red.400",
+} as const
+
+const AVAILABILITY_LABELS = {
+  ubdm: "In stock at UBDM",
+  eu: "In stock at Bambu Lab",
+  unavailable: "Currently unavailable",
+} as const
 
 function Item({ item: propItem }: { item: ItemPublic }) {
   const { isOpen, onOpen, onClose } = useDisclosure()
@@ -147,6 +161,18 @@ function Item({ item: propItem }: { item: ItemPublic }) {
 
   // Get the actual item data
   const currentItem = itemData?.item || itemData
+  const itemMaterials: FilamentMaterial[] = currentItem?.materials ?? []
+
+  // Colours available for the item's assigned materials
+  const { data: materialColours = [] } = useQuery({
+    queryKey: ["materialColours", currentItem?.id, itemMaterials],
+    queryFn: () =>
+      filamentsReadMaterialColours({
+        query: { materials: itemMaterials },
+        throwOnError: true,
+      }),
+    enabled: itemMaterials.length > 0,
+  })
 
   // Color mode values
   const cardBg = useColorModeValue("ui.white", "ui.dark")
@@ -232,6 +258,45 @@ function Item({ item: propItem }: { item: ItemPublic }) {
                 <Text fontSize="md" color={subtle}>
                   {currentItem.description}
                 </Text>
+              )}
+              {itemMaterials.length > 0 && (
+                <VStack align="start" spacing={2} pt={1}>
+                  {itemMaterials.map((material) => {
+                    const colours = materialColours.filter(
+                      (c) => c.material === material,
+                    )
+                    if (!colours.length) return null
+                    return (
+                      <HStack key={material} spacing={2} flexWrap="wrap">
+                        <Text fontSize="sm" color={subtle} minW="3.5rem">
+                          {material}
+                        </Text>
+                        {colours.map((c) => (
+                          <Box
+                            key={`${c.material}-${c.colour_hex}`}
+                            title={`${c.colour} — ${AVAILABILITY_LABELS[c.availability]}`}
+                            aria-label={`${c.colour} — ${AVAILABILITY_LABELS[c.availability]}`}
+                            w="26px"
+                            h="26px"
+                            borderRadius="full"
+                            border="3px solid"
+                            borderColor={RING_COLORS[c.availability]}
+                            display="flex"
+                            alignItems="center"
+                            justifyContent="center"
+                          >
+                            <Box
+                              w="14px"
+                              h="14px"
+                              borderRadius="full"
+                              bg={c.colour_hex}
+                            />
+                          </Box>
+                        ))}
+                      </HStack>
+                    )
+                  })}
+                </VStack>
               )}
               <HStack spacing={3} align="center">
                 {(currentItem?.price ?? 0) > 0 && (

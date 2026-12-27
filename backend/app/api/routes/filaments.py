@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col, func, select
 
@@ -13,10 +13,12 @@ from app.models import (
     FilamentCreate,
     FilamentImportRequest,
     FilamentImportResult,
+    FilamentMaterial,
     FilamentPublic,
     FilamentsPublic,
     FilamentStockAdjustment,
     FilamentUpdate,
+    MaterialColourPublic,
     Message,
     StoolColourPublic,
 )
@@ -50,6 +52,54 @@ def read_stool_palette(session: SessionDep) -> Any:
         .order_by(Filament.colour, Filament.manufacturer, Filament.material, Filament.id)
     ).all()
     return [StoolColourPublic.model_validate(filament) for filament in filaments]
+
+
+_AVAILABILITY_RANK = {"ubdm": 0, "eu": 1, "unavailable": 2}
+
+
+def _colour_availability(filament: Filament) -> str:
+    if (filament.spools or 0) > 0 or (filament.refills or 0) > 0:
+        return "ubdm"
+    if any(
+        option and option.get("availability") == "InStock"
+        for option in (filament.supplier_variants or {}).values()
+    ):
+        return "eu"
+    return "unavailable"
+
+
+@palette_router.get("/material-colours", response_model=list[MaterialColourPublic])
+def read_material_colours(
+    session: SessionDep, materials: list[FilamentMaterial] = Query(...)
+) -> Any:
+    """Colours available for the given materials, with current availability.
+
+    One entry per colour hex within each material; when several products share
+    a hex the best availability wins (local stock, then EU stock, then none).
+    """
+    if not materials:
+        return []
+    filaments = session.exec(
+        select(Filament)
+        .where(
+            col(Filament.material).in_(materials),
+            col(Filament.colour_hex).regexp_match(r"^#[0-9A-Fa-f]{6}$"),
+        )
+        .order_by(Filament.material, Filament.colour)
+    ).all()
+    best: dict[tuple[FilamentMaterial, str], MaterialColourPublic] = {}
+    for filament in filaments:
+        key = (filament.material, (filament.colour_hex or "").upper())
+        availability = _colour_availability(filament)
+        entry = best.get(key)
+        if entry is None or _AVAILABILITY_RANK[availability] < _AVAILABILITY_RANK[entry.availability]:
+            best[key] = MaterialColourPublic(
+                material=filament.material,
+                colour=filament.colour,
+                colour_hex=filament.colour_hex or "",
+                availability=availability,
+            )
+    return list(best.values())
 
 
 @router.get("/", response_model=FilamentsPublic)

@@ -7,6 +7,8 @@ import {
 import {
   Box,
   Button,
+  Checkbox,
+  CheckboxGroup,
   FormControl,
   FormErrorMessage,
   FormLabel,
@@ -15,6 +17,8 @@ import {
   Input,
   Textarea,
   VStack,
+  Wrap,
+  WrapItem,
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
@@ -25,7 +29,11 @@ import {
   imagesGetItemImages,
   itemsUpdateItem,
 } from "../../client/sdk.gen"
-import type { ItemSubheading, ItemUpdate } from "../../client/types.gen"
+import type {
+  FilamentMaterial,
+  ItemSubheading,
+  ItemUpdate,
+} from "../../client/types.gen"
 import useCustomToast from "../../hooks/useCustomToast"
 import { handleError } from "../../utils"
 
@@ -40,6 +48,21 @@ const toSubheadings = (list: unknown): ItemSubheading[] =>
           : (s as ItemSubheading),
       )
     : []
+
+const MATERIAL_OPTIONS: FilamentMaterial[] = [
+  "PLA",
+  "PETG",
+  "ABS",
+  "ASA",
+  "TPU",
+  "PC",
+  "Nylon",
+  "PVA",
+  "Other",
+]
+
+const sortedMaterials = (list: FilamentMaterial[]) =>
+  [...list].sort((a, b) => a.localeCompare(b))
 
 const EditItem = ({
   item,
@@ -77,12 +100,14 @@ const EditItem = ({
   // Convert image_urls array to comma-separated string for backward compatibility
   const imagesString = item?.image_urls?.join(",") || ""
   const originalSubheadings = toSubheadings(item?.subheadings)
+  const originalMaterials = item?.materials ?? []
   const originalValues = {
     title: item?.title || "",
     description: item?.description || "",
     price: item?.price ?? 0,
     images: imagesString,
     subheadings: originalSubheadings,
+    materials: originalMaterials,
   }
 
   const [originalImages, setOriginalImages] = useState<string>("")
@@ -90,6 +115,8 @@ const EditItem = ({
   const [imagesDeleted, setImagesDeleted] = useState(false)
   const [subheadings, setSubheadings] =
     useState<ItemSubheading[]>(originalSubheadings)
+  const [materials, setMaterials] =
+    useState<FilamentMaterial[]>(originalMaterials)
   const [hasChanges, setHasChanges] = useState(false)
 
   const {
@@ -109,6 +136,7 @@ const EditItem = ({
       title: item?.title,
       description: item?.description || "",
       subheadings: originalSubheadings,
+      materials: originalMaterials,
       price: item?.price ?? 0,
       images: imagesString,
     },
@@ -137,7 +165,8 @@ const EditItem = ({
     setCurrentImages(imagesString)
     setImagesDeleted(false)
     setSubheadings(toSubheadings(item?.subheadings))
-  }, [imagesString, item?.subheadings])
+    setMaterials(item?.materials ?? [])
+  }, [imagesString, item?.subheadings, item?.materials])
 
   // Check for changes whenever form values or images change
   useEffect(() => {
@@ -147,7 +176,9 @@ const EditItem = ({
       Number(watchedValues.price ?? 0) !== originalValues.price ||
       currentImages !== originalImages ||
       imagesDeleted ||
-      JSON.stringify(subheadings) !== JSON.stringify(originalSubheadings)
+      JSON.stringify(subheadings) !== JSON.stringify(originalSubheadings) ||
+      JSON.stringify(sortedMaterials(materials)) !==
+        JSON.stringify(sortedMaterials(originalMaterials))
 
     setHasChanges(formHasChanges)
   }, [
@@ -157,6 +188,8 @@ const EditItem = ({
     imagesDeleted,
     subheadings,
     originalSubheadings,
+    materials,
+    originalMaterials,
     originalValues,
   ])
 
@@ -214,6 +247,12 @@ const EditItem = ({
           : heading,
       ),
     )
+
+  const updateMaterials = (next: (string | number)[]) => {
+    const nextMaterials = next as FilamentMaterial[]
+    setMaterials(nextMaterials)
+    setValue("materials", nextMaterials, { shouldDirty: true })
+  }
 
   const onSubmit: SubmitHandler<ItemUpdate> = (data) => {
     const updatedData = {
@@ -288,6 +327,19 @@ const EditItem = ({
         >
           Add sub heading
         </Button>
+      </FormControl>
+
+      <FormControl mt={4}>
+        <FormLabel>Materials</FormLabel>
+        <CheckboxGroup value={materials} onChange={updateMaterials}>
+          <Wrap spacing={4}>
+            {MATERIAL_OPTIONS.map((material) => (
+              <WrapItem key={material}>
+                <Checkbox value={material}>{material}</Checkbox>
+              </WrapItem>
+            ))}
+          </Wrap>
+        </CheckboxGroup>
       </FormControl>
 
       <FormControl mt={4}>

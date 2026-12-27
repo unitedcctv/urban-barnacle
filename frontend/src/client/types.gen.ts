@@ -544,6 +544,10 @@ export type ItemCreate = {
    */
   subheadings?: Array<ItemSubheading>
   /**
+   * Materials
+   */
+  materials?: Array<FilamentMaterial>
+  /**
    * Images
    */
   images?: string | null
@@ -589,6 +593,10 @@ export type ItemPublic = {
    * Subheadings
    */
   subheadings?: Array<ItemSubheading>
+  /**
+   * Materials
+   */
+  materials?: Array<FilamentMaterial>
   /**
    * Images
    */
@@ -674,6 +682,10 @@ export type ItemUpdate = {
    */
   subheadings?: Array<ItemSubheading>
   /**
+   * Materials
+   */
+  materials?: Array<FilamentMaterial>
+  /**
    * Images
    */
   images?: string | null
@@ -728,6 +740,27 @@ export type ItemsPublic = {
    * Count
    */
   count: number
+}
+
+/**
+ * MaterialColourPublic
+ *
+ * A colour available for a material, with current availability.
+ */
+export type MaterialColourPublic = {
+  material: FilamentMaterial
+  /**
+   * Colour
+   */
+  colour: string
+  /**
+   * Colour Hex
+   */
+  colour_hex: string
+  /**
+   * Availability
+   */
+  availability: "ubdm" | "eu" | "unavailable"
 }
 
 /**
@@ -2751,6 +2784,40 @@ export type FilamentsReadStoolPaletteResponses = {
 
 export type FilamentsReadStoolPaletteResponse =
   FilamentsReadStoolPaletteResponses[keyof FilamentsReadStoolPaletteResponses]
+
+export type FilamentsReadMaterialColoursData = {
+  body?: never
+  path?: never
+  query: {
+    /**
+     * Materials
+     */
+    materials: Array<FilamentMaterial>
+  }
+  url: "/api/v1/filaments/material-colours"
+}
+
+export type FilamentsReadMaterialColoursErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type FilamentsReadMaterialColoursError =
+  FilamentsReadMaterialColoursErrors[keyof FilamentsReadMaterialColoursErrors]
+
+export type FilamentsReadMaterialColoursResponses = {
+  /**
+   * Response Filaments-Read Material Colours
+   *
+   * Successful Response
+   */
+  200: Array<MaterialColourPublic>
+}
+
+export type FilamentsReadMaterialColoursResponse =
+  FilamentsReadMaterialColoursResponses[keyof FilamentsReadMaterialColoursResponses]
 
 export type FilamentsReadFilamentsData = {
   body?: never

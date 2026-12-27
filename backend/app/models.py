@@ -75,11 +75,27 @@ class ItemSubheading(SQLModel):
     show_on_card: bool = False
 
 
+# Filament material types, assignable to items for colour display
+class FilamentMaterial(str, Enum):
+    PLA = "PLA"
+    PETG = "PETG"
+    ABS = "ABS"
+    ASA = "ASA"
+    TPU = "TPU"
+    PC = "PC"
+    NYLON = "Nylon"
+    PVA = "PVA"
+    OTHER = "Other"
+
+
 # Shared properties
 class ItemBase(SQLModel):
     title: str = Field(min_length=1, max_length=255)
     description: Optional[str] = Field(default=None)
     subheadings: list[ItemSubheading] = Field(
+        default_factory=list, sa_column=Column(JSON)
+    )
+    materials: list[FilamentMaterial] = Field(
         default_factory=list, sa_column=Column(JSON)
     )
     images: Optional[str] = Field(default=None)  # Store as comma-separated string
@@ -161,6 +177,7 @@ class ItemPublic(ItemBase):
             title=item.title,
             description=item.description,
             subheadings=item.subheadings or [],
+            materials=item.materials or [],
             images=item.images,
             certificate=item.certificate,
             price=item.price,
@@ -463,18 +480,6 @@ class TodosPublic(SQLModel):
 
 
 # Filament inventory (3D printing materials), superuser-managed
-class FilamentMaterial(str, Enum):
-    PLA = "PLA"
-    PETG = "PETG"
-    ABS = "ABS"
-    ASA = "ASA"
-    TPU = "TPU"
-    PC = "PC"
-    NYLON = "Nylon"
-    PVA = "PVA"
-    OTHER = "Other"
-
-
 _COLOUR_HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 
@@ -589,6 +594,14 @@ class StoolColourPublic(SQLModel):
     colour_hex: str
     material: FilamentMaterial
     manufacturer: str
+
+
+class MaterialColourPublic(SQLModel):
+    """A colour available for a material, with current availability."""
+    material: FilamentMaterial
+    colour: str
+    colour_hex: str
+    availability: Literal["ubdm", "eu", "unavailable"]
 
 
 class FilamentImportRequest(SQLModel):
