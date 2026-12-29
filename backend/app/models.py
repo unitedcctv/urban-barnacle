@@ -715,6 +715,7 @@ class ColourZonePublic(SQLModel):
     id: str
     label: str
     mask_url: str
+    product: Optional[str] = None
 
 
 class ItemColourPicker(SQLModel, table=True):  # type: ignore[call-arg]

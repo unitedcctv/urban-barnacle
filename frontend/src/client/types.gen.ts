@@ -104,6 +104,10 @@ export type ColourZonePublic = {
    * Mask Url
    */
   mask_url: string
+  /**
+   * Product
+   */
+  product?: string | null
 }
 
 /**

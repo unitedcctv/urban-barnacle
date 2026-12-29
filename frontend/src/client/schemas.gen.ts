@@ -157,6 +157,17 @@ export const ColourZonePublicSchema = {
       type: "string",
       title: "Mask Url",
     },
+    product: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Product",
+    },
   },
   type: "object",
   required: ["id", "label", "mask_url"],

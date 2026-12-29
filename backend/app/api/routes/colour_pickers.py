@@ -139,7 +139,7 @@ def generate_colour_picker(
     zones = []
     for zone in extraction_recipe.zones:
         mask_url = save_bytes(result["files"][zone.id], folder, uuid.uuid4())
-        zones.append({"id": zone.id, "label": zone.label, "mask_url": mask_url})
+        zones.append({"id": zone.id, "label": zone.label, "mask_url": mask_url, "product": zone.product})
 
     recipe_store = json.loads(extraction_recipe.model_dump_json())
     recipe_store["stats"] = {

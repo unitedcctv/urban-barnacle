@@ -9,7 +9,10 @@ import type {
   ItemColourPickerPublic,
   MaterialColourPublic,
 } from "../../client/types.gen.ts"
-import type { FilamentProduct } from "../../filamentProducts.ts"
+import {
+  type FilamentProduct,
+  PRODUCT_LABELS,
+} from "../../filamentProducts.ts"
 
 const RING_COLORS = {
   ubdm: "green.400",
@@ -225,6 +228,12 @@ export default function ColourZonePicker({
         <Box key={zone.id}>
           <Text fontSize="sm" fontWeight="semibold" mb={1}>
             {zone.label}
+            {zone.product && (
+              <Text as="span" fontWeight="normal" color="gray.500">
+                {" "}
+                — {PRODUCT_LABELS[zone.product as FilamentProduct] ?? zone.product}
+              </Text>
+            )}
             {selection[zone.id] && (
               <Text
                 as="span"
@@ -241,7 +250,9 @@ export default function ColourZonePicker({
             )}
           </Text>
           <HStack spacing={2} flexWrap="wrap">
-            {colours.map((colour) => (
+            {colours
+              .filter((colour) => !zone.product || colour.product === zone.product)
+              .map((colour) => (
               <ZoneSwatch
                 key={colour.colour_hex}
                 colour={colour}
@@ -253,7 +264,7 @@ export default function ColourZonePicker({
                   }))
                 }
               />
-            ))}
+              ))}
           </HStack>
         </Box>
       ))}

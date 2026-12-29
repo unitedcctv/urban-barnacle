@@ -31,6 +31,7 @@ class ZoneRecipe(BaseModel):
     label: str = Field(min_length=1, max_length=100)
     samples: list[SamplePoint] = Field(default_factory=list, max_length=50)
     tolerance: float = Field(default=1.0, gt=0, le=5)
+    product: str | None = Field(default=None, max_length=50)  # Bambu product this zone is printed in
 
 
 class ExtractionRecipe(BaseModel):

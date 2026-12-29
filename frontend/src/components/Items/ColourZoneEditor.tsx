@@ -21,8 +21,13 @@ import {
   colourPickersDeleteColourPicker,
   colourPickersGenerateColourPicker,
   colourPickersReadColourPicker,
+  itemsReadItem,
 } from "../../client/sdk.gen.ts"
 import type { ItemColourPickerPublic } from "../../client/types.gen.ts"
+import {
+  type FilamentProduct,
+  PRODUCT_LABELS,
+} from "../../filamentProducts.ts"
 import useCustomToast from "../../hooks/useCustomToast"
 
 export type ZoneDraft = {
@@ -30,15 +35,16 @@ export type ZoneDraft = {
   label: string
   samples: { x: number; y: number }[]
   tolerance: number
+  product: string | null
 }
 
 const ZONE_TINTS = ["#e53e3e", "#3182ce", "#38a169", "#dd6b20", "#805ad5"]
 
 function defaultZones(): ZoneDraft[] {
   return [
-    { id: "zone-1", label: "Zone 1", samples: [], tolerance: 1.0 },
-    { id: "zone-2", label: "Zone 2", samples: [], tolerance: 1.0 },
-    { id: "zone-3", label: "Zone 3", samples: [], tolerance: 1.0 },
+    { id: "zone-1", label: "Zone 1", samples: [], tolerance: 1.0, product: null },
+    { id: "zone-2", label: "Zone 2", samples: [], tolerance: 1.0, product: null },
+    { id: "zone-3", label: "Zone 3", samples: [], tolerance: 1.0, product: null },
   ]
 }
 
@@ -50,6 +56,7 @@ function zonesFromPicker(picker: ItemColourPickerPublic): ZoneDraft[] {
     label: zone.label,
     samples: zone.samples ?? [],
     tolerance: zone.tolerance ?? 1.0,
+    product: zone.product ?? null,
   }))
 }
 
@@ -63,6 +70,15 @@ export default function ColourZoneEditor({ itemId }: { itemId: string }) {
   const [showOverlay, setShowOverlay] = useState(true)
   const imageRef = useRef<HTMLImageElement>(null)
   const borderColor = useColorModeValue("gray.200", "gray.600")
+
+  const { data: itemData } = useQuery({
+    queryKey: ["item", itemId],
+    queryFn: () => itemsReadItem({ path: { id: itemId }, throwOnError: true }),
+  })
+  const itemProducts: string[] =
+    (itemData as { item?: { products?: string[] } })?.item?.products ??
+    (itemData as { products?: string[] })?.products ??
+    []
 
   const { data: picker } = useQuery({
     queryKey: ["colour-picker", itemId],
@@ -99,11 +115,12 @@ export default function ColourZoneEditor({ itemId }: { itemId: string }) {
         path: { item_id: itemId },
         body: {
           recipe: JSON.stringify({
-            zones: zones.map(({ id, label, samples, tolerance }) => ({
+            zones: zones.map(({ id, label, samples, tolerance, product }) => ({
               id,
               label,
               samples,
               tolerance,
+              product,
             })),
           }),
           file: file ?? undefined,
@@ -162,7 +179,7 @@ export default function ColourZoneEditor({ itemId }: { itemId: string }) {
   const canGenerate =
     imageUrl != null &&
     zones.length > 0 &&
-    zones.every((zone) => zone.samples.length > 0) &&
+    zones.every((zone) => zone.samples.length > 0 && zone.product) &&
     (file != null || picker != null) &&
     !generateMutation.isPending
 
@@ -338,6 +355,32 @@ export default function ColourZoneEditor({ itemId }: { itemId: string }) {
                 <SliderThumb />
               </Slider>
             </HStack>
+            <HStack mt={2} spacing={3} onClick={(e) => e.stopPropagation()}>
+              <Text fontSize="sm" whiteSpace="nowrap">
+                Material
+              </Text>
+              <select
+                value={zone.product ?? ""}
+                style={{ fontSize: "0.875rem", flex: 1 }}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) =>
+                  setZones((current) =>
+                    current.map((z, i) =>
+                      i === index
+                        ? { ...z, product: e.target.value || null }
+                        : z,
+                    ),
+                  )
+                }
+              >
+                <option value="">Choose filament product…</option>
+                {itemProducts.map((product) => (
+                  <option key={product} value={product}>
+                    {PRODUCT_LABELS[product as FilamentProduct] ?? product}
+                  </option>
+                ))}
+              </select>
+            </HStack>
           </Box>
         ))}
         {zones.length < 5 && (
@@ -352,6 +395,7 @@ export default function ColourZoneEditor({ itemId }: { itemId: string }) {
                   label: `Zone ${current.length + 1}`,
                   samples: [],
                   tolerance: 1.0,
+                  product: null,
                 },
               ])
             }
@@ -405,9 +449,10 @@ export default function ColourZoneEditor({ itemId }: { itemId: string }) {
             </>
           )}
         </HStack>
-        {!zones.every((z) => z.samples.length > 0) && (
+        {(!zones.every((z) => z.samples.length > 0) ||
+          !zones.every((z) => z.product)) && (
           <Text fontSize="sm" color="orange.500">
-            Every zone needs at least one sample point.
+            Every zone needs at least one sample point and a filament product.
           </Text>
         )}
       </VStack>
