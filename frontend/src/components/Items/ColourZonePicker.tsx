@@ -1,4 +1,17 @@
-import { Box, HStack, Text, VStack } from "@chakra-ui/react"
+import {
+  Box,
+  Button,
+  HStack,
+  Modal,
+  ModalBody,
+  ModalCloseButton,
+  ModalContent,
+  ModalHeader,
+  ModalOverlay,
+  Text,
+  VStack,
+  useDisclosure,
+} from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
@@ -96,6 +109,7 @@ export default function ColourZonePicker({
     refLums: Map<string, number>
   } | null>(null)
   const [pixelAccess, setPixelAccess] = useState(true)
+  const { isOpen, onOpen, onClose } = useDisclosure()
 
   const { data: picker } = useQuery({
     queryKey: ["colour-picker", itemId],
@@ -201,16 +215,25 @@ export default function ColourZonePicker({
       picker.width,
       picker.height,
     )
-  }, [assets, selection, picker])
+  }, [assets, selection, picker, isOpen])
 
   if (!picker || products.length === 0 || !colours.length) return null
 
   return (
-    <VStack align="stretch" spacing={4} mt={8}>
-      <Text fontWeight="bold" fontSize="lg">
-        Choose your colours
-      </Text>
-      <Box maxW="500px">
+    <>
+      <Box mt={4}>
+        <Button variant="primary" onClick={onOpen}>
+          Choose your colours
+        </Button>
+      </Box>
+      <Modal isOpen={isOpen} onClose={onClose} size="3xl" scrollBehavior="inside">
+        <ModalOverlay />
+        <ModalContent>
+          <ModalHeader>Choose your colours</ModalHeader>
+          <ModalCloseButton />
+          <ModalBody pb={6}>
+    <VStack align="stretch" spacing={4}>
+      <Box maxW="500px" mx="auto">
         {pixelAccess ? (
           <canvas
             ref={canvasRef}
@@ -269,6 +292,10 @@ export default function ColourZonePicker({
         </Box>
       ))}
     </VStack>
+          </ModalBody>
+        </ModalContent>
+      </Modal>
+    </>
   )
 }
 

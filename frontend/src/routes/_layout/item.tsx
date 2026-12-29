@@ -265,6 +265,9 @@ function Item({ item: propItem }: { item: ItemPublic }) {
               )}
               {itemProducts.length > 0 && (
                 <VStack align="start" spacing={3} pt={1}>
+                  <Text fontWeight="bold" fontSize="lg">
+                    Available colours
+                  </Text>
                   {itemProducts.map((product) => {
                     const colours = materialColours.filter(
                       (c) => c.product === product,
