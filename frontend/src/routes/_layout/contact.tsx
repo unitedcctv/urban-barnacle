@@ -42,18 +42,20 @@ export const Route = createFileRoute("/_layout/contact")({
   validateSearch: (search) => ({
     subject:
       typeof search.subject === "string" ? search.subject.slice(0, 255) : "",
+    message:
+      typeof search.message === "string" ? search.message.slice(0, 2000) : "",
   }),
 })
 
 function Contact() {
   const search = useSearch({ from: Route.id })
-  const { subject } = search as { subject?: string }
+  const { subject, message } = search as { subject?: string; message?: string }
   const {
     register,
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<ContactEnquiryCreate>({ defaultValues: { subject } })
+  } = useForm<ContactEnquiryCreate>({ defaultValues: { subject, message } })
   const showToast = useCustomToast()
 
   const mutation = useMutation({

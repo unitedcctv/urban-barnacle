@@ -13,6 +13,7 @@ import {
   useDisclosure,
 } from "@chakra-ui/react"
 import { useQuery } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
   colourPickersReadColourPicker,
@@ -117,6 +118,7 @@ export default function ColourZonePicker({
   } | null>(null)
   const [pixelAccess, setPixelAccess] = useState(true)
   const { isOpen, onOpen, onClose } = useDisclosure()
+  const navigate = useNavigate()
 
   const { data: picker } = useQuery({
     queryKey: ["colour-picker", itemId],
@@ -237,13 +239,68 @@ export default function ColourZonePicker({
 
   if (!picker || products.length === 0 || !colours.length) return null
 
+  // Zones with a chosen colour, resolved to palette entries for the names.
+  const chosen = picker.zones
+    .map((zone) => {
+      const hex = selection[zone.id]
+      if (!hex) return null
+      const colour = colours.find(
+        (c) => c.colour_hex.toLowerCase() === hex.toLowerCase(),
+      )
+      return { zone, hex, name: colour?.colour ?? hex }
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry != null)
+
+  const enquire = () => {
+    const lines = chosen.map(
+      ({ zone, name, hex }) => `${zone.label}: ${name} (${hex})`,
+    )
+    navigate({
+      to: "/contact",
+      search: {
+        subject: "Custom colour combination enquiry",
+        message: [
+          "I'd like to enquire about the following colour combination:",
+          "",
+          ...lines,
+          "",
+          "Please let me know about availability, pricing and lead time.",
+        ].join("\n"),
+      },
+    })
+  }
+
   return (
     <>
-      <Box mt={4}>
+      <HStack mt={4} spacing={4} align="center" flexWrap="wrap">
         <Button variant="primary" onClick={onOpen}>
           Choose your colours
         </Button>
-      </Box>
+        {chosen.length > 0 && (
+          <Button variant="outline" onClick={enquire}>
+            Enquire about these colours
+          </Button>
+        )}
+      </HStack>
+      {chosen.length > 0 && (
+        <VStack align="start" spacing={1} mt={2}>
+          {chosen.map(({ zone, hex, name }) => (
+            <HStack key={zone.id} spacing={2}>
+              <Box
+                w="14px"
+                h="14px"
+                borderRadius="sm"
+                bg={hex}
+                border="1px solid"
+                borderColor="blackAlpha.300"
+              />
+              <Text fontSize="sm">
+                {zone.label}: {name}
+              </Text>
+            </HStack>
+          ))}
+        </VStack>
+      )}
       <Modal isOpen={isOpen} onClose={onClose} size="3xl" scrollBehavior="inside">
         <ModalOverlay />
         <ModalContent>
