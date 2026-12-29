@@ -307,7 +307,7 @@ function Item({ item: propItem }: { item: ItemPublic }) {
                     </HStack>
                     <HStack spacing={1.5}>
                       <Box w="8px" h="8px" borderRadius="full" bg={RING_COLORS.eu} />
-                      <Text>In stock at Bambu Lab</Text>
+                      <Text>In stock at filament supplier</Text>
                     </HStack>
                     <HStack spacing={1.5}>
                       <Box w="8px" h="8px" borderRadius="full" bg={RING_COLORS.unavailable} />

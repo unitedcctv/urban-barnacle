@@ -116,6 +116,10 @@ services:
       - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
       - BUNNYCDN_STORAGE_ZONE=${BUNNYCDN_STORAGE_ZONE}
       - BUNNYCDN_API_KEY=${BUNNYCDN_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - ENQUIRY_AI_MODEL=${ENQUIRY_AI_MODEL:-claude-sonnet-5-6}
+      - ENQUIRY_AI_INPUT_COST_PER_MTOK=${ENQUIRY_AI_INPUT_COST_PER_MTOK:-2.0}
+      - ENQUIRY_AI_OUTPUT_COST_PER_MTOK=${ENQUIRY_AI_OUTPUT_COST_PER_MTOK:-10.0}
 
     healthcheck:
       test: ["CMD-SHELL", "python -c 'import socket,sys; socket.create_connection((\"localhost\",8000),2).close()' || exit 1"]
