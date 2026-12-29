@@ -10,6 +10,7 @@ from app.main import app
 from app.models import (
     ContactEnquiry,
     EmailLog,
+    EnquiryAnalysis,
     Filament,
     Item,
     ItemImage,
@@ -31,6 +32,7 @@ def clear_database(session: Session) -> None:
         ItemImage,
         Item,
         EmailLog,
+        EnquiryAnalysis,
         ContactEnquiry,
         Filament,
         User,

@@ -119,25 +119,6 @@ export const CheckoutResponseSchema = {
   title: "CheckoutResponse",
 } as const
 
-export const ContactEnquiriesPublicSchema = {
-  properties: {
-    data: {
-      items: {
-        $ref: "#/components/schemas/ContactEnquiryPublic",
-      },
-      type: "array",
-      title: "Data",
-    },
-    count: {
-      type: "integer",
-      title: "Count",
-    },
-  },
-  type: "object",
-  required: ["data", "count"],
-  title: "ContactEnquiriesPublic",
-} as const
-
 export const ContactEnquiryCreateSchema = {
   properties: {
     name: {
@@ -184,56 +165,6 @@ export const ContactEnquiryCreateSchema = {
   type: "object",
   required: ["name", "email", "message"],
   title: "ContactEnquiryCreate",
-} as const
-
-export const ContactEnquiryPublicSchema = {
-  properties: {
-    name: {
-      type: "string",
-      maxLength: 255,
-      title: "Name",
-    },
-    email: {
-      type: "string",
-      maxLength: 255,
-      format: "email",
-      title: "Email",
-    },
-    subject: {
-      anyOf: [
-        {
-          type: "string",
-          maxLength: 255,
-        },
-        {
-          type: "null",
-        },
-      ],
-      title: "Subject",
-    },
-    message: {
-      type: "string",
-      maxLength: 5000,
-      title: "Message",
-    },
-    id: {
-      type: "string",
-      format: "uuid",
-      title: "Id",
-    },
-    status: {
-      type: "string",
-      title: "Status",
-    },
-    created_at: {
-      type: "string",
-      format: "date-time",
-      title: "Created At",
-    },
-  },
-  type: "object",
-  required: ["name", "email", "message", "id", "status", "created_at"],
-  title: "ContactEnquiryPublic",
 } as const
 
 export const EmailConfirmationSchema = {
@@ -329,6 +260,356 @@ export const EmailLogPublicSchema = {
     "sent_at",
   ],
   title: "EmailLogPublic",
+} as const
+
+export const EnquiriesAdminPublicSchema = {
+  properties: {
+    data: {
+      items: {
+        $ref: "#/components/schemas/EnquiryAdminPublic",
+      },
+      type: "array",
+      title: "Data",
+    },
+    count: {
+      type: "integer",
+      title: "Count",
+    },
+  },
+  type: "object",
+  required: ["data", "count"],
+  title: "EnquiriesAdminPublic",
+} as const
+
+export const EnquiryAdminPublicSchema = {
+  properties: {
+    name: {
+      type: "string",
+      maxLength: 255,
+      title: "Name",
+    },
+    email: {
+      type: "string",
+      maxLength: 255,
+      format: "email",
+      title: "Email",
+    },
+    subject: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 255,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Subject",
+    },
+    message: {
+      type: "string",
+      maxLength: 5000,
+      title: "Message",
+    },
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    status: {
+      type: "string",
+      title: "Status",
+    },
+    created_at: {
+      type: "string",
+      format: "date-time",
+      title: "Created At",
+    },
+    analysis_status: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Analysis Status",
+    },
+    missing_information_count: {
+      type: "integer",
+      title: "Missing Information Count",
+      default: 0,
+    },
+  },
+  type: "object",
+  required: ["name", "email", "message", "id", "status", "created_at"],
+  title: "EnquiryAdminPublic",
+} as const
+
+export const EnquiryAnalysisPublicSchema = {
+  properties: {
+    status: {
+      type: "string",
+      maxLength: 20,
+      title: "Status",
+      default: "pending",
+    },
+    extraction: {
+      anyOf: [
+        {
+          additionalProperties: true,
+          type: "object",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Extraction",
+    },
+    draft_subject: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 500,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Draft Subject",
+    },
+    draft_body: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Draft Body",
+    },
+    prompt_version: {
+      anyOf: [
+        {
+          type: "integer",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Prompt Version",
+    },
+    model: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 100,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Model",
+    },
+    input_tokens: {
+      anyOf: [
+        {
+          type: "integer",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Input Tokens",
+    },
+    output_tokens: {
+      anyOf: [
+        {
+          type: "integer",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Output Tokens",
+    },
+    cost_usd: {
+      anyOf: [
+        {
+          type: "number",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Cost Usd",
+    },
+    latency_ms: {
+      anyOf: [
+        {
+          type: "integer",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Latency Ms",
+    },
+    error: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Error",
+    },
+    id: {
+      type: "string",
+      format: "uuid",
+      title: "Id",
+    },
+    enquiry_id: {
+      type: "string",
+      format: "uuid",
+      title: "Enquiry Id",
+    },
+    reviewed_by: {
+      anyOf: [
+        {
+          type: "string",
+          format: "uuid",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Reviewed By",
+    },
+    reviewed_at: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date-time",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Reviewed At",
+    },
+    sent_at: {
+      anyOf: [
+        {
+          type: "string",
+          format: "date-time",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Sent At",
+    },
+    created_at: {
+      type: "string",
+      format: "date-time",
+      title: "Created At",
+    },
+    updated_at: {
+      type: "string",
+      format: "date-time",
+      title: "Updated At",
+    },
+  },
+  type: "object",
+  required: [
+    "id",
+    "enquiry_id",
+    "reviewed_by",
+    "reviewed_at",
+    "sent_at",
+    "created_at",
+    "updated_at",
+  ],
+  title: "EnquiryAnalysisPublic",
+} as const
+
+export const EnquiryAnalysisUpdateSchema = {
+  properties: {
+    extraction: {
+      anyOf: [
+        {
+          additionalProperties: true,
+          type: "object",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Extraction",
+    },
+    draft_subject: {
+      anyOf: [
+        {
+          type: "string",
+          maxLength: 500,
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Draft Subject",
+    },
+    draft_body: {
+      anyOf: [
+        {
+          type: "string",
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Draft Body",
+    },
+    status: {
+      anyOf: [
+        {
+          type: "string",
+          enum: ["pending", "completed", "failed", "sent", "dismissed"],
+        },
+        {
+          type: "null",
+        },
+      ],
+      title: "Status",
+    },
+  },
+  type: "object",
+  title: "EnquiryAnalysisUpdate",
+  description: "Reviewer edits to extraction fields and/or the draft reply.",
+} as const
+
+export const EnquiryRespondSchema = {
+  properties: {
+    subject: {
+      type: "string",
+      maxLength: 500,
+      minLength: 1,
+      title: "Subject",
+    },
+    body: {
+      type: "string",
+      minLength: 1,
+      title: "Body",
+    },
+  },
+  type: "object",
+  required: ["subject", "body"],
+  title: "EnquiryRespond",
 } as const
 
 export const FilamentCreateSchema = {

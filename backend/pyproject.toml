@@ -26,6 +26,7 @@ dependencies = [
     # Payment processing
     "stripe>=7.0.0",
     "cryptography>=50.0.1",
+    "anthropic>=2.25.0",
 ]
 
 [tool.uv]

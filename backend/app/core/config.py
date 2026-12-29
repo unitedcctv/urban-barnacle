@@ -128,7 +128,18 @@ class Settings(BaseSettings):
             return False
         # Use CDN in staging/production if credentials are configured
         return bool(self.BUNNYCDN_STORAGE_ZONE and self.BUNNYCDN_API_KEY)
-    
+
+    # Enquiry analysis (Anthropic Claude). Disabled when no API key is set.
+    ANTHROPIC_API_KEY: str | None = None
+    ENQUIRY_AI_MODEL: str = "claude-sonnet-5-6"
+    # USD per million tokens, used for cost logging. Override per model if needed.
+    ENQUIRY_AI_INPUT_COST_PER_MTOK: float = 2.0
+    ENQUIRY_AI_OUTPUT_COST_PER_MTOK: float = 10.0
+
+    @computed_field
+    def enquiry_ai_enabled(self) -> bool:
+        return bool(self.ANTHROPIC_API_KEY)
+
     @computed_field
     def UPLOAD_DIR(self) -> Path:
         """Get absolute path to uploads directory in backend folder."""

@@ -23,6 +23,7 @@ import { z } from "zod"
 import { usersReadUsers } from "../../client/sdk.gen.ts"
 import type { UserPublic } from "../../client/types.gen.ts"
 import AddUser from "../../components/Admin/AddUser.tsx"
+import EnquiriesSection from "../../components/Admin/EnquiriesSection.tsx"
 import ItemOrderSection from "../../components/Admin/ItemOrderSection.tsx"
 import ImportFilamentsButton from "../../components/Admin/ImportFilamentsButton.tsx"
 import NfcTagSection from "../../components/Admin/NfcTagSection.tsx"
@@ -160,6 +161,7 @@ function SuAdmin() {
         <Navbar type={"User"} addModalAs={AddUser} />
       </Flex>
       <UsersTable />
+      <EnquiriesSection />
       <ItemsSection />
       <NfcTagSection />
       <Flex gap={4} wrap="wrap" mt={4}>

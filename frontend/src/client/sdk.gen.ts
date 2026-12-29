@@ -14,9 +14,21 @@ import type {
   EnquiriesReadEnquiriesData,
   EnquiriesReadEnquiriesErrors,
   EnquiriesReadEnquiriesResponses,
+  EnquiriesReadEnquiryAnalysisData,
+  EnquiriesReadEnquiryAnalysisErrors,
+  EnquiriesReadEnquiryAnalysisResponses,
+  EnquiriesReanalyseEnquiryData,
+  EnquiriesReanalyseEnquiryErrors,
+  EnquiriesReanalyseEnquiryResponses,
+  EnquiriesRespondToEnquiryData,
+  EnquiriesRespondToEnquiryErrors,
+  EnquiriesRespondToEnquiryResponses,
   EnquiriesSubmitEnquiryData,
   EnquiriesSubmitEnquiryErrors,
   EnquiriesSubmitEnquiryResponses,
+  EnquiriesUpdateEnquiryAnalysisData,
+  EnquiriesUpdateEnquiryAnalysisErrors,
+  EnquiriesUpdateEnquiryAnalysisResponses,
   FilamentsAdjustLocalStockData,
   FilamentsAdjustLocalStockErrors,
   FilamentsAdjustLocalStockResponses,
@@ -1562,7 +1574,8 @@ export const todosReorderTodos = <ThrowOnError extends boolean = false>(
 /**
  * Read Enquiries
  *
- * Retrieve contact form enquiries (superusers only), newest first.
+ * Retrieve contact form enquiries (superusers only), newest first, with
+ * analysis status and missing-information counts for the review UI.
  */
 export const enquiriesReadEnquiries = <ThrowOnError extends boolean = false>(
   options?: Options<EnquiriesReadEnquiriesData, ThrowOnError>,
@@ -1611,6 +1624,119 @@ export const enquiriesSubmitEnquiry = <ThrowOnError extends boolean = false>(
   >({
     responseStyle: "data",
     url: "/api/v1/enquiries/",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  })
+
+/**
+ * Read Enquiry Analysis
+ *
+ * Get the AI analysis (extraction + draft) for an enquiry.
+ */
+export const enquiriesReadEnquiryAnalysis = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<EnquiriesReadEnquiryAnalysisData, ThrowOnError>,
+): RequestResult<
+  EnquiriesReadEnquiryAnalysisResponses,
+  EnquiriesReadEnquiryAnalysisErrors,
+  ThrowOnError,
+  "data"
+> =>
+  (options.client ?? client).get<
+    EnquiriesReadEnquiryAnalysisResponses,
+    EnquiriesReadEnquiryAnalysisErrors,
+    ThrowOnError,
+    "data"
+  >({
+    responseStyle: "data",
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/v1/enquiries/{enquiry_id}/analysis",
+    ...options,
+  })
+
+/**
+ * Update Enquiry Analysis
+ *
+ * Edit extraction fields and/or the draft before approval.
+ */
+export const enquiriesUpdateEnquiryAnalysis = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<EnquiriesUpdateEnquiryAnalysisData, ThrowOnError>,
+): RequestResult<
+  EnquiriesUpdateEnquiryAnalysisResponses,
+  EnquiriesUpdateEnquiryAnalysisErrors,
+  ThrowOnError,
+  "data"
+> =>
+  (options.client ?? client).patch<
+    EnquiriesUpdateEnquiryAnalysisResponses,
+    EnquiriesUpdateEnquiryAnalysisErrors,
+    ThrowOnError,
+    "data"
+  >({
+    responseStyle: "data",
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/v1/enquiries/{enquiry_id}/analysis",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  })
+
+/**
+ * Reanalyse Enquiry
+ *
+ * Re-run the LLM analysis for an enquiry.
+ */
+export const enquiriesReanalyseEnquiry = <ThrowOnError extends boolean = false>(
+  options: Options<EnquiriesReanalyseEnquiryData, ThrowOnError>,
+): RequestResult<
+  EnquiriesReanalyseEnquiryResponses,
+  EnquiriesReanalyseEnquiryErrors,
+  ThrowOnError,
+  "data"
+> =>
+  (options.client ?? client).post<
+    EnquiriesReanalyseEnquiryResponses,
+    EnquiriesReanalyseEnquiryErrors,
+    ThrowOnError,
+    "data"
+  >({
+    responseStyle: "data",
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/v1/enquiries/{enquiry_id}/analysis/reanalyse",
+    ...options,
+  })
+
+/**
+ * Respond To Enquiry
+ *
+ * Send the (possibly edited) draft reply to the customer. This is the human
+ * approval step: nothing is sent automatically.
+ */
+export const enquiriesRespondToEnquiry = <ThrowOnError extends boolean = false>(
+  options: Options<EnquiriesRespondToEnquiryData, ThrowOnError>,
+): RequestResult<
+  EnquiriesRespondToEnquiryResponses,
+  EnquiriesRespondToEnquiryErrors,
+  ThrowOnError,
+  "data"
+> =>
+  (options.client ?? client).post<
+    EnquiriesRespondToEnquiryResponses,
+    EnquiriesRespondToEnquiryErrors,
+    ThrowOnError,
+    "data"
+  >({
+    responseStyle: "data",
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/v1/enquiries/{enquiry_id}/respond",
     ...options,
     headers: {
       "Content-Type": "application/json",

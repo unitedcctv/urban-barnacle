@@ -100,5 +100,6 @@ def test_enquiry_response_waits_for_smtp(code: int) -> None:
             assert not background.tasks
         else:
             assert "Thank you" in submit().message
-            assert len(background.tasks) == 1
+            # acknowledgement + enquiry analysis background tasks
+            assert len(background.tasks) == 2
         message.return_value.send.assert_called_once()

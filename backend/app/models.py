@@ -340,6 +340,84 @@ class ContactEnquiriesPublic(SQLModel):
     count: int
 
 
+# AI analysis of contact enquiries (superuser-reviewed before any reply is sent)
+class EnquiryAnalysisBase(SQLModel):
+    status: str = Field(default="pending", max_length=20)
+    extraction: Optional[dict[str, Any]] = Field(
+        default=None, sa_column=Column(JSON, nullable=True)
+    )
+    draft_subject: Optional[str] = Field(default=None, max_length=500)
+    draft_body: Optional[str] = Field(default=None, sa_column=Column(String, nullable=True))
+    prompt_version: Optional[int] = None
+    model: Optional[str] = Field(default=None, max_length=100)
+    input_tokens: Optional[int] = None
+    output_tokens: Optional[int] = None
+    cost_usd: Optional[float] = None
+    latency_ms: Optional[int] = None
+    error: Optional[str] = Field(default=None, sa_column=Column(String, nullable=True))
+
+
+class EnquiryAnalysis(EnquiryAnalysisBase, table=True):  # type: ignore[call-arg]
+    __tablename__ = "enquiry_analysis"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    enquiry_id: uuid.UUID = Field(
+        foreign_key="contactenquiry.id", unique=True, index=True
+    )
+    reviewed_by: Optional[uuid.UUID] = Field(default=None, foreign_key="user.id")
+    reviewed_at: Optional[datetime] = Field(
+        default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
+    )
+    sent_at: Optional[datetime] = Field(
+        default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
+    )
+    created_at: datetime = Field(
+        default_factory=datetime.utcnow,
+        sa_column=Column(DateTime, nullable=False)
+    )
+    updated_at: datetime = Field(
+        default_factory=datetime.utcnow,
+        sa_column=Column(DateTime, nullable=False)
+    )
+
+
+class EnquiryAnalysisPublic(EnquiryAnalysisBase):
+    id: uuid.UUID
+    enquiry_id: uuid.UUID
+    reviewed_by: Optional[uuid.UUID]
+    reviewed_at: Optional[datetime]
+    sent_at: Optional[datetime]
+    created_at: datetime
+    updated_at: datetime
+
+
+class EnquiryAdminPublic(ContactEnquiryPublic):
+    analysis_status: Optional[str] = None
+    missing_information_count: int = 0
+
+
+class EnquiriesAdminPublic(SQLModel):
+    data: list[EnquiryAdminPublic]
+    count: int
+
+
+class EnquiryAnalysesPublic(SQLModel):
+    data: list[EnquiryAnalysisPublic]
+    count: int
+
+
+class EnquiryAnalysisUpdate(SQLModel):
+    """Reviewer edits to extraction fields and/or the draft reply."""
+    extraction: Optional[dict[str, Any]] = None
+    draft_subject: Optional[str] = Field(default=None, max_length=500)
+    draft_body: Optional[str] = None
+    status: Optional[Literal["pending", "completed", "failed", "sent", "dismissed"]] = None
+
+
+class EnquiryRespond(SQLModel):
+    subject: str = Field(min_length=1, max_length=500)
+    body: str = Field(min_length=1)
+
+
 # Shared properties for NFC tags (NTAG 424 DNA)
 # NOTE: No key material is ever stored in the database. Per-tag keys are
 # derived from a master key (NFC_MASTER_KEY env var) via AES-CMAC

@@ -73,20 +73,6 @@ export type CheckoutResponse = {
 }
 
 /**
- * ContactEnquiriesPublic
- */
-export type ContactEnquiriesPublic = {
-  /**
-   * Data
-   */
-  data: Array<ContactEnquiryPublic>
-  /**
-   * Count
-   */
-  count: number
-}
-
-/**
  * ContactEnquiryCreate
  */
 export type ContactEnquiryCreate = {
@@ -110,40 +96,6 @@ export type ContactEnquiryCreate = {
    * Website
    */
   website?: string | null
-}
-
-/**
- * ContactEnquiryPublic
- */
-export type ContactEnquiryPublic = {
-  /**
-   * Name
-   */
-  name: string
-  /**
-   * Email
-   */
-  email: string
-  /**
-   * Subject
-   */
-  subject?: string | null
-  /**
-   * Message
-   */
-  message: string
-  /**
-   * Id
-   */
-  id: string
-  /**
-   * Status
-   */
-  status: string
-  /**
-   * Created At
-   */
-  created_at: string
 }
 
 /**
@@ -196,6 +148,182 @@ export type EmailLogPublic = {
    * Sent At
    */
   sent_at: string | null
+}
+
+/**
+ * EnquiriesAdminPublic
+ */
+export type EnquiriesAdminPublic = {
+  /**
+   * Data
+   */
+  data: Array<EnquiryAdminPublic>
+  /**
+   * Count
+   */
+  count: number
+}
+
+/**
+ * EnquiryAdminPublic
+ */
+export type EnquiryAdminPublic = {
+  /**
+   * Name
+   */
+  name: string
+  /**
+   * Email
+   */
+  email: string
+  /**
+   * Subject
+   */
+  subject?: string | null
+  /**
+   * Message
+   */
+  message: string
+  /**
+   * Id
+   */
+  id: string
+  /**
+   * Status
+   */
+  status: string
+  /**
+   * Created At
+   */
+  created_at: string
+  /**
+   * Analysis Status
+   */
+  analysis_status?: string | null
+  /**
+   * Missing Information Count
+   */
+  missing_information_count?: number
+}
+
+/**
+ * EnquiryAnalysisPublic
+ */
+export type EnquiryAnalysisPublic = {
+  /**
+   * Status
+   */
+  status?: string
+  /**
+   * Extraction
+   */
+  extraction?: {
+    [key: string]: unknown
+  } | null
+  /**
+   * Draft Subject
+   */
+  draft_subject?: string | null
+  /**
+   * Draft Body
+   */
+  draft_body?: string | null
+  /**
+   * Prompt Version
+   */
+  prompt_version?: number | null
+  /**
+   * Model
+   */
+  model?: string | null
+  /**
+   * Input Tokens
+   */
+  input_tokens?: number | null
+  /**
+   * Output Tokens
+   */
+  output_tokens?: number | null
+  /**
+   * Cost Usd
+   */
+  cost_usd?: number | null
+  /**
+   * Latency Ms
+   */
+  latency_ms?: number | null
+  /**
+   * Error
+   */
+  error?: string | null
+  /**
+   * Id
+   */
+  id: string
+  /**
+   * Enquiry Id
+   */
+  enquiry_id: string
+  /**
+   * Reviewed By
+   */
+  reviewed_by: string | null
+  /**
+   * Reviewed At
+   */
+  reviewed_at: string | null
+  /**
+   * Sent At
+   */
+  sent_at: string | null
+  /**
+   * Created At
+   */
+  created_at: string
+  /**
+   * Updated At
+   */
+  updated_at: string
+}
+
+/**
+ * EnquiryAnalysisUpdate
+ *
+ * Reviewer edits to extraction fields and/or the draft reply.
+ */
+export type EnquiryAnalysisUpdate = {
+  /**
+   * Extraction
+   */
+  extraction?: {
+    [key: string]: unknown
+  } | null
+  /**
+   * Draft Subject
+   */
+  draft_subject?: string | null
+  /**
+   * Draft Body
+   */
+  draft_body?: string | null
+  /**
+   * Status
+   */
+  status?: "pending" | "completed" | "failed" | "sent" | "dismissed" | null
+}
+
+/**
+ * EnquiryRespond
+ */
+export type EnquiryRespond = {
+  /**
+   * Subject
+   */
+  subject: string
+  /**
+   * Body
+   */
+  body: string
 }
 
 /**
@@ -2742,7 +2870,7 @@ export type EnquiriesReadEnquiriesResponses = {
   /**
    * Successful Response
    */
-  200: ContactEnquiriesPublic
+  200: EnquiriesAdminPublic
 }
 
 export type EnquiriesReadEnquiriesResponse =
@@ -2774,6 +2902,134 @@ export type EnquiriesSubmitEnquiryResponses = {
 
 export type EnquiriesSubmitEnquiryResponse =
   EnquiriesSubmitEnquiryResponses[keyof EnquiriesSubmitEnquiryResponses]
+
+export type EnquiriesReadEnquiryAnalysisData = {
+  body?: never
+  path: {
+    /**
+     * Enquiry Id
+     */
+    enquiry_id: string
+  }
+  query?: never
+  url: "/api/v1/enquiries/{enquiry_id}/analysis"
+}
+
+export type EnquiriesReadEnquiryAnalysisErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type EnquiriesReadEnquiryAnalysisError =
+  EnquiriesReadEnquiryAnalysisErrors[keyof EnquiriesReadEnquiryAnalysisErrors]
+
+export type EnquiriesReadEnquiryAnalysisResponses = {
+  /**
+   * Successful Response
+   */
+  200: EnquiryAnalysisPublic
+}
+
+export type EnquiriesReadEnquiryAnalysisResponse =
+  EnquiriesReadEnquiryAnalysisResponses[keyof EnquiriesReadEnquiryAnalysisResponses]
+
+export type EnquiriesUpdateEnquiryAnalysisData = {
+  body: EnquiryAnalysisUpdate
+  path: {
+    /**
+     * Enquiry Id
+     */
+    enquiry_id: string
+  }
+  query?: never
+  url: "/api/v1/enquiries/{enquiry_id}/analysis"
+}
+
+export type EnquiriesUpdateEnquiryAnalysisErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type EnquiriesUpdateEnquiryAnalysisError =
+  EnquiriesUpdateEnquiryAnalysisErrors[keyof EnquiriesUpdateEnquiryAnalysisErrors]
+
+export type EnquiriesUpdateEnquiryAnalysisResponses = {
+  /**
+   * Successful Response
+   */
+  200: EnquiryAnalysisPublic
+}
+
+export type EnquiriesUpdateEnquiryAnalysisResponse =
+  EnquiriesUpdateEnquiryAnalysisResponses[keyof EnquiriesUpdateEnquiryAnalysisResponses]
+
+export type EnquiriesReanalyseEnquiryData = {
+  body?: never
+  path: {
+    /**
+     * Enquiry Id
+     */
+    enquiry_id: string
+  }
+  query?: never
+  url: "/api/v1/enquiries/{enquiry_id}/analysis/reanalyse"
+}
+
+export type EnquiriesReanalyseEnquiryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type EnquiriesReanalyseEnquiryError =
+  EnquiriesReanalyseEnquiryErrors[keyof EnquiriesReanalyseEnquiryErrors]
+
+export type EnquiriesReanalyseEnquiryResponses = {
+  /**
+   * Successful Response
+   */
+  200: EnquiryAnalysisPublic
+}
+
+export type EnquiriesReanalyseEnquiryResponse =
+  EnquiriesReanalyseEnquiryResponses[keyof EnquiriesReanalyseEnquiryResponses]
+
+export type EnquiriesRespondToEnquiryData = {
+  body: EnquiryRespond
+  path: {
+    /**
+     * Enquiry Id
+     */
+    enquiry_id: string
+  }
+  query?: never
+  url: "/api/v1/enquiries/{enquiry_id}/respond"
+}
+
+export type EnquiriesRespondToEnquiryErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type EnquiriesRespondToEnquiryError =
+  EnquiriesRespondToEnquiryErrors[keyof EnquiriesRespondToEnquiryErrors]
+
+export type EnquiriesRespondToEnquiryResponses = {
+  /**
+   * Successful Response
+   */
+  200: Message
+}
+
+export type EnquiriesRespondToEnquiryResponse =
+  EnquiriesRespondToEnquiryResponses[keyof EnquiriesRespondToEnquiryResponses]
 
 export type FilamentsReadStoolPaletteData = {
   body?: never

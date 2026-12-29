@@ -1,0 +1,169 @@
+[
+  {
+    "name": "cafe bulk order",
+    "input": {
+      "name": "Marta",
+      "email": "marta@cafekreuzberg.de",
+      "subject": "Stools for our cafe",
+      "message": "We're opening a café in Kreuzberg and would like twelve of your stools in colours matching our interior. Ideally, we would like them slightly taller, around 550 mm, and delivered before the end of February. Could you provide a quotation?"
+    },
+    "expect": {
+      "customer_type": "commercial",
+      "quantity": 12,
+      "requested_height_mm": 550,
+      "requested_action": "quotation"
+    }
+  },
+  {
+    "name": "simple availability question",
+    "input": {
+      "name": "Tom",
+      "email": "tom@example.com",
+      "subject": "",
+      "message": "Hi, do you still have the oak stool in stock?"
+    },
+    "expect": {
+      "requested_action": "information",
+      "customer_type": "unknown"
+    }
+  },
+  {
+    "name": "vague custom request",
+    "input": {
+      "name": "Aisha",
+      "email": "aisha@example.com",
+      "subject": "Something special",
+      "message": "Hello! I'm restoring a vintage flat and wondering if you could make a small side table, maybe walnut coloured? Not sure about sizes yet."
+    },
+    "expect": {
+      "requested_action": "custom",
+      "product": null,
+      "quantity": null
+    }
+  },
+  {
+    "name": "bulk residential order",
+    "input": {
+      "name": "Jonas",
+      "email": "jonas@example.com",
+      "subject": "Order",
+      "message": "I run a small B&B and would like 30 stools for the garden area, delivered by June. Black preferred."
+    },
+    "expect": {
+      "customer_type": "commercial",
+      "quantity": 30,
+      "delivery_deadline": "by June",
+      "colour": "Black"
+    }
+  },
+  {
+    "name": "non-english enquiry",
+    "input": {
+      "name": "Pierre",
+      "email": "pierre@example.fr",
+      "subject": "Tabourets",
+      "message": "Bonjour, je cherche 4 tabourets pour mon appartement à Paris, hauteur 60 cm si possible. Un devis serait appreciated."
+    },
+    "expect": {
+      "quantity": 4,
+      "requested_height_mm": 600,
+      "requested_action": "quotation"
+    }
+  },
+  {
+    "name": "repair request",
+    "input": {
+      "name": "Sara",
+      "email": "sara@example.com",
+      "subject": "Broken stool",
+      "message": "One of your stools I bought last year has a cracked leg. Is repair possible?"
+    },
+    "expect": {
+      "requested_action": "other",
+      "technical_review": null
+    }
+  },
+  {
+    "name": "spam-ish empty message",
+    "input": {
+      "name": "SEO Expert",
+      "email": "seo@spammy.biz",
+      "subject": "Partnership opportunity",
+      "message": "We offer premium link building services for your website. Check our portfolio!"
+    },
+    "expect": {
+      "customer_type": "other",
+      "requested_action": "other",
+      "quantity": null
+    }
+  },
+  {
+    "name": "precise single item order",
+    "input": {
+      "name": "Lena",
+      "email": "lena@example.com",
+      "subject": "Order",
+      "message": "I'd like to order one stool in sage green please. Standard height is fine."
+    },
+    "expect": {
+      "customer_type": "residential",
+      "quantity": 1,
+      "colour": "Sage green",
+      "requested_action": "order"
+    }
+  },
+  {
+    "name": "inches height conversion",
+    "input": {
+      "name": "Rob",
+      "email": "rob@example.com",
+      "subject": "Counter stools",
+      "message": "Looking for 6 counter stools around 24 inches high for our kitchen island."
+    },
+    "expect": {
+      "quantity": 6,
+      "requested_height_mm": 610
+    }
+  },
+  {
+    "name": "pop-up shop stock question",
+    "input": {
+      "name": "Kim",
+      "email": "kim@example.com",
+      "subject": "Pop-up",
+      "message": "Are the pop-up shop dates still Wed-Sat 13:00-19:00? Can I reserve a stool for Saturday?"
+    },
+    "expect": {
+      "requested_action": "information",
+      "quantity": 1
+    }
+  },
+  {
+    "name": "structural customisation",
+    "input": {
+      "name": "Dr. Weber",
+      "email": "weber@clinic.de",
+      "subject": "Clinic seating",
+      "message": "Our dental clinic needs 8 stools with armrests and a weight rating of 150kg, delivered before our opening in March."
+    },
+    "expect": {
+      "customer_type": "commercial",
+      "quantity": 8,
+      "requested_action": "custom"
+    }
+  },
+  {
+    "name": "price only question",
+    "input": {
+      "name": "Alex",
+      "email": "alex@example.com",
+      "subject": "Price?",
+      "message": "How much is the basic stool?"
+    },
+    "expect": {
+      "requested_action": "information",
+      "quantity": null,
+      "product": null
+    }
+  }
+]
