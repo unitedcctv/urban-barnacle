@@ -101,7 +101,14 @@ export default function ColourZonePicker({
   itemId: string
   products: FilamentProduct[]
 }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const assetsRef = useRef<{
+    source: HTMLImageElement
+    masks: Map<string, ImageData>
+    refLums: Map<string, number>
+  } | null>(null)
+  const selectionRef = useRef<Record<string, string | null>>({})
+  const pickerRef = useRef<ItemColourPickerPublic | null>(null)
   const [selection, setSelection] = useState<Record<string, string | null>>({})
   const [assets, setAssets] = useState<{
     source: HTMLImageElement
@@ -203,18 +210,29 @@ export default function ColourZonePicker({
     }
   }, [picker])
 
-  // Repaint whenever the selection or assets change.
-  useEffect(() => {
-    if (!assets || !canvasRef.current || !picker) return
+  // Keep mutable refs in sync so the canvas callback ref can repaint on mount.
+  assetsRef.current = assets
+  selectionRef.current = selection
+  pickerRef.current = picker ?? null
+
+  const repaint = () => {
+    const currentAssets = assetsRef.current
+    const currentPicker = pickerRef.current
+    if (!currentAssets || !canvasRef.current || !currentPicker) return
     paintZones(
       canvasRef.current,
-      assets.source,
-      assets.masks,
-      assets.refLums,
-      selection,
-      picker.width,
-      picker.height,
+      currentAssets.source,
+      currentAssets.masks,
+      currentAssets.refLums,
+      selectionRef.current,
+      currentPicker.width,
+      currentPicker.height,
     )
+  }
+
+  // Repaint whenever the selection or assets change.
+  useEffect(() => {
+    repaint()
   }, [assets, selection, picker, isOpen])
 
   if (!picker || products.length === 0 || !colours.length) return null
@@ -236,7 +254,10 @@ export default function ColourZonePicker({
       <Box maxW="500px" mx="auto">
         {pixelAccess ? (
           <canvas
-            ref={canvasRef}
+            ref={(el) => {
+              canvasRef.current = el
+              if (el) repaint()
+            }}
             style={{ width: "100%", height: "auto", display: "block" }}
           />
         ) : (
