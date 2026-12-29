@@ -41,6 +41,11 @@ jobs:
       # BunnyCDN Configuration
       BUNNYCDN_STORAGE_ZONE: ${{ vars.BUNNYCDN_STORAGE_ZONE }}
       BUNNYCDN_API_KEY: ${{ secrets.BUNNYCDN_API_KEY }}
+      # Enquiry AI (Anthropic Claude) — empty key disables the feature
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY || '' }}
+      ENQUIRY_AI_MODEL: ${{ vars.ENQUIRY_AI_MODEL || '' }}
+      ENQUIRY_AI_INPUT_COST_PER_MTOK: ${{ vars.ENQUIRY_AI_INPUT_COST_PER_MTOK || '' }}
+      ENQUIRY_AI_OUTPUT_COST_PER_MTOK: ${{ vars.ENQUIRY_AI_OUTPUT_COST_PER_MTOK || '' }}
       # Social Media Links
       VITE_MASTODON_URL: ${{ vars.VITE_MASTODON_URL }}
       VITE_BLUESKY_URL: ${{ vars.VITE_BLUESKY_URL }}

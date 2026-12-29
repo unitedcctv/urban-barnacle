@@ -118,6 +118,16 @@ To enable it:
 Verify afterwards by submitting a contact enquiry on the staging site and
 checking `/suadmin` there.
 
+### Production
+
+`.github/workflows/deploy-production.yml` is wired the same way (deploys on
+`v*` tags/releases, `environment: production`). To enable analysis in
+production, add `ANTHROPIC_API_KEY` as a secret on the **production**
+environment — GitHub environment secrets are scoped per environment, so the
+staging secret does not carry over. The same applies to the optional
+`ENQUIRY_AI_*` variables. You can use the same Anthropic key for both
+environments or separate keys if you want isolated billing/usage.
+
 ## Security and privacy rules
 
 - The key is a server-side secret: never put it in `VITE_*` variables, the
