@@ -11,7 +11,7 @@ import io
 import warnings
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 from pydantic import BaseModel, Field
 
 MAX_BYTES = 20 * 1024 * 1024
@@ -35,7 +35,6 @@ class ZoneRecipe(BaseModel):
 
 class ExtractionRecipe(BaseModel):
     zones: list[ZoneRecipe] = Field(min_length=1, max_length=MAX_ZONES)
-    foreground: list[SamplePoint] = Field(default_factory=list, max_length=100)
 
 
 def png_bytes(image: Image.Image) -> bytes:
@@ -56,11 +55,9 @@ def normalize_source(content: bytes) -> tuple[bytes, int, int]:
                 raise ValueError("Use a single-frame PNG, WebP or JPEG image.")
             if image.width * image.height > MAX_PIXELS:
                 raise ValueError("Images must be at most 20 megapixels.")
-            image = ImageOps.exif_transpose(image)
-            # Flatten any transparency onto white — product photos are opaque.
-            rgba = image.convert("RGBA")
-            background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
-            image = Image.alpha_composite(background, rgba).convert("RGB")
+            image = ImageOps.exif_transpose(image).convert("RGBA")
+            if image.getchannel("A").getextrema()[1] == 0:
+                raise ValueError("The image is completely transparent.")
             image.thumbnail((MAX_EDGE, MAX_EDGE), Image.Resampling.LANCZOS)
             return png_bytes(image), image.width, image.height
     except (OSError, Image.DecompressionBombWarning, Image.DecompressionBombError) as error:
@@ -94,30 +91,22 @@ def _distances(rgb: np.ndarray, samples: list[SamplePoint]) -> np.ndarray:
 
 def extract_zones(content: bytes, recipe: ExtractionRecipe) -> dict:
     """Produce one feathered alpha-mask PNG per zone plus coverage stats."""
-    image = Image.open(io.BytesIO(content)).convert("RGB")
+    image = Image.open(io.BytesIO(content)).convert("RGBA")
     width, height = image.size
     if max(width, height) > MAX_EDGE:
         raise ValueError("Normalize the source before processing.")
     for zone in recipe.zones:
         if not zone.samples:
             raise ValueError(f"Zone '{zone.label}' has no sample points.")
-    rgb = np.asarray(image, dtype=np.float32) / 255
+    rgba = np.asarray(image, dtype=np.float32) / 255
+    rgb, alpha = rgba[..., :3], rgba[..., 3]
 
-    if len(recipe.foreground) >= 3:
-        outline = Image.new("L", (width, height))
-        ImageDraw.Draw(outline).polygon(
-            [(p.x * (width - 1), p.y * (height - 1)) for p in recipe.foreground],
-            fill=255,
-        )
-        inside = np.asarray(outline) > 0
-    else:
-        inside = np.ones((height, width), dtype=bool)
-
+    # Transparent pixels (e.g. a removed background) belong to no zone.
     best = np.full((height, width), np.inf, dtype=np.float32)
     labels = np.full((height, width), -1, dtype=np.int16)
     for index, zone in enumerate(recipe.zones):
         score = _distances(rgb, zone.samples) / zone.tolerance
-        eligible = inside & (score <= 1) & (score < best)
+        eligible = (alpha > 0) & (score <= 1) & (score < best)
         labels[eligible] = index
         best[eligible] = score[eligible]
     del best, score, eligible
@@ -133,17 +122,20 @@ def extract_zones(content: bytes, recipe: ExtractionRecipe) -> dict:
     normalizer = np.maximum(total, 1)
     for weight in weights:
         weight /= normalizer
+        weight *= alpha  # never bleed into transparent background
 
     files = {}
     coverage = {}
-    pixel_count = float(height * width)
+    foreground_count = max(float(alpha.sum()), 1)
     for zone, weight in zip(recipe.zones, weights, strict=True):
-        coverage[zone.id] = round(float(weight.sum()) / pixel_count, 5)
+        coverage[zone.id] = round(float(weight.sum()) / foreground_count, 5)
         mask = np.full((height, width, 4), 255, dtype=np.uint8)
         mask[..., 3] = np.round(weight * 255).astype(np.uint8)
         files[zone.id] = png_bytes(Image.fromarray(mask))
     return {
         "files": files,
         "coverage": coverage,
-        "unassigned_fraction": round(float((1 - np.minimum(total, 1)).sum()) / pixel_count, 5),
+        "unassigned_fraction": round(
+            float(((1 - np.minimum(total, 1)) * alpha).sum()) / foreground_count, 5
+        ),
     }

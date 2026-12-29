@@ -61,8 +61,6 @@ export default function ColourZoneEditor({ itemId }: { itemId: string }) {
   const [file, setFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [showOverlay, setShowOverlay] = useState(true)
-  const [outline, setOutline] = useState<{ x: number; y: number }[]>([])
-  const [mode, setMode] = useState<"sample" | "outline">("sample")
   const imageRef = useRef<HTMLImageElement>(null)
   const borderColor = useColorModeValue("gray.200", "gray.600")
 
@@ -82,11 +80,7 @@ export default function ColourZoneEditor({ itemId }: { itemId: string }) {
 
   // Hydrate the editor from the stored recipe once the picker loads.
   useEffect(() => {
-    if (picker) {
-      setZones(zonesFromPicker(picker))
-      const foreground = (picker.recipe as { foreground?: { x: number; y: number }[] }).foreground
-      if (foreground?.length) setOutline(foreground)
-    }
+    if (picker) setZones(zonesFromPicker(picker))
   }, [picker])
 
   useEffect(() => {
@@ -111,7 +105,6 @@ export default function ColourZoneEditor({ itemId }: { itemId: string }) {
               samples,
               tolerance,
             })),
-            foreground: outline,
           }),
           file: file ?? undefined,
         },
@@ -147,10 +140,6 @@ export default function ColourZoneEditor({ itemId }: { itemId: string }) {
     const x = (event.clientX - rect.left) / rect.width
     const y = (event.clientY - rect.top) / rect.height
     if (x < 0 || x > 1 || y < 0 || y > 1) return
-    if (mode === "outline") {
-      setOutline((current) => [...current, { x, y }])
-      return
-    }
     setZones((current) =>
       current.map((zone, index) =>
         index === activeZone
@@ -238,30 +227,6 @@ export default function ColourZoneEditor({ itemId }: { itemId: string }) {
                 />
               )),
             )}
-            {outline.length > 0 && (
-              <svg
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  width: "100%",
-                  height: "100%",
-                  pointerEvents: "none",
-                }}
-                viewBox="0 0 1 1"
-                preserveAspectRatio="none"
-              >
-                <polygon
-                  points={outline.map((p) => `${p.x},${p.y}`).join(" ")}
-                  fill="rgba(255,255,255,0.08)"
-                  stroke="#e53e3e"
-                  strokeWidth="0.004"
-                  strokeDasharray="0.01"
-                />
-                {outline.map((p, i) => (
-                  <circle key={i} cx={p.x} cy={p.y} r="0.006" fill="#e53e3e" />
-                ))}
-              </svg>
-            )}
           </Box>
         ) : (
           <Box
@@ -277,7 +242,8 @@ export default function ColourZoneEditor({ itemId }: { itemId: string }) {
         {imageUrl && (
           <Text fontSize="sm" color="gray.500" mt={2}>
             Click the image to add a sample point for the active zone. Click a
-            pin to remove it.
+            pin to remove it. Use a PNG/WebP with the background removed —
+            transparent pixels are excluded automatically.
           </Text>
         )}
       </Box>
@@ -300,36 +266,6 @@ export default function ColourZoneEditor({ itemId }: { itemId: string }) {
         </FormControl>
 
         <Divider />
-
-        <HStack>
-          <Button
-            size="sm"
-            variant={mode === "sample" ? "solid" : "outline"}
-            colorScheme={mode === "sample" ? "blue" : undefined}
-            onClick={() => setMode("sample")}
-          >
-            Sample zones
-          </Button>
-          <Button
-            size="sm"
-            variant={mode === "outline" ? "solid" : "outline"}
-            colorScheme={mode === "outline" ? "blue" : undefined}
-            onClick={() => setMode("outline")}
-          >
-            Draw outline
-          </Button>
-          {outline.length > 0 && (
-            <Button size="sm" variant="ghost" onClick={() => setOutline([])}>
-              Clear outline ({outline.length})
-            </Button>
-          )}
-        </HStack>
-        {mode === "outline" && (
-          <Text fontSize="sm" color="gray.500">
-            Click around the product edge. Everything outside the outline is
-            excluded — use this to protect the background.
-          </Text>
-        )}
 
         <Heading size="sm">Zones</Heading>
         {zones.map((zone, index) => (

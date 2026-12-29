@@ -34,7 +34,7 @@ def test_normalize_source_downscales_and_validates() -> None:
     assert (width, height) == (768, 1024)
     image = Image.open(io.BytesIO(png))
     assert image.format == "PNG"
-    assert image.mode == "RGB"
+    assert image.mode == "RGBA"
 
 
 def test_normalize_source_rejects_garbage() -> None:
@@ -97,3 +97,45 @@ def test_extract_zones_tighter_tolerance_increases_unassigned() -> None:
     })
     tight = extract_zones(png, tight_recipe)
     assert tight["unassigned_fraction"] > loose["unassigned_fraction"]
+
+
+def _transparent_test_image() -> bytes:
+    """Left half opaque red, right half fully transparent."""
+    import io as _io
+
+    image = Image.new("RGBA", (100, 100), (0, 0, 0, 0))
+    for x in range(50):
+        for y in range(100):
+            image.putpixel((x, y), (200, 30, 30, 255))
+    output = _io.BytesIO()
+    image.save(output, format="PNG")
+    return output.getvalue()
+
+
+def test_transparent_pixels_are_excluded() -> None:
+    png, width, height = normalize_source(_transparent_test_image())
+    result = extract_zones(
+        png,
+        ExtractionRecipe.model_validate({
+            "zones": [
+                {"id": "red", "label": "Red", "samples": [{"x": 0.25, "y": 0.5}], "tolerance": 1.0}
+            ]
+        }),
+    )
+    # Coverage is relative to opaque pixels — the red half is fully captured.
+    assert result["coverage"]["red"] > 0.9
+    assert result["unassigned_fraction"] < 0.1
+
+    mask = Image.open(io.BytesIO(result["files"]["red"])).getchannel("A")
+    # The transparent half must carry no mask weight at all.
+    right = mask.crop((90, 0, 100, 100))
+    assert max(right.getdata()) == 0
+    left = mask.crop((0, 0, 10, 100))
+    assert min(left.getdata()) > 200
+
+
+def test_normalize_source_preserves_transparency() -> None:
+    png, _, _ = normalize_source(_transparent_test_image())
+    image = Image.open(io.BytesIO(png))
+    assert image.mode == "RGBA"
+    assert image.getchannel("A").getextrema() == (0, 255)
