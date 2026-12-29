@@ -703,3 +703,55 @@ class FilamentImportResult(SQLModel):
 class FilamentStockAdjustment(SQLModel):
     delta: float = Field(ge=-1000, le=1000)
     variant: Literal["spool", "refill"] = "spool"
+
+
+# ---------------------------------------------------------------------------
+# Item colour picker: click-guided colour zones for customer recolouring
+# ---------------------------------------------------------------------------
+
+
+class ColourZonePublic(SQLModel):
+    """One recolourable zone of a product image."""
+    id: str
+    label: str
+    mask_url: str
+
+
+class ItemColourPicker(SQLModel, table=True):  # type: ignore[call-arg]
+    __tablename__ = "itemcolourpicker"
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    item_id: uuid.UUID = Field(
+        foreign_key="item.id", nullable=False, unique=True, ondelete="CASCADE"
+    )
+    source_path: str = Field(max_length=500)  # URL of the normalized source image
+    width: int
+    height: int
+    zones: list[dict[str, Any]] = Field(
+        default_factory=list, sa_column=Column(JSON)
+    )  # [{id, label, mask_url}]
+    recipe: dict[str, Any] = Field(
+        default_factory=dict, sa_column=Column(JSON)
+    )  # samples/tolerances so the editor can re-edit
+    created_at: datetime = Field(
+        default_factory=datetime.utcnow,
+        sa_column=Column(DateTime, nullable=False)
+    )
+    updated_at: datetime = Field(
+        default_factory=datetime.utcnow,
+        sa_column=Column(DateTime, nullable=False)
+    )
+
+
+class ItemColourPickerPublic(SQLModel):
+    item_id: uuid.UUID
+    source_url: str
+    width: int
+    height: int
+    zones: list[ColourZonePublic]
+    recipe: dict[str, Any]
+    updated_at: datetime
+
+
+class ColourZoneCoverage(SQLModel):
+    coverage: dict[str, float]
+    unassigned_fraction: float

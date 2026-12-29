@@ -5,6 +5,20 @@ export type ClientOptions = {
 }
 
 /**
+ * Body_colour-pickers-generate_colour_picker
+ */
+export type BodyColourPickersGenerateColourPicker = {
+  /**
+   * Recipe
+   */
+  recipe: string
+  /**
+   * File
+   */
+  file?: Blob | File | null
+}
+
+/**
  * Body_images-upload_file
  */
 export type BodyImagesUploadFile = {
@@ -70,6 +84,26 @@ export type CheckoutResponse = {
    * Url
    */
   url: string
+}
+
+/**
+ * ColourZonePublic
+ *
+ * One recolourable zone of a product image.
+ */
+export type ColourZonePublic = {
+  /**
+   * Id
+   */
+  id: string
+  /**
+   * Label
+   */
+  label: string
+  /**
+   * Mask Url
+   */
+  mask_url: string
 }
 
 /**
@@ -653,6 +687,42 @@ export type ImagesPublic = {
    * Count
    */
   count: number
+}
+
+/**
+ * ItemColourPickerPublic
+ */
+export type ItemColourPickerPublic = {
+  /**
+   * Item Id
+   */
+  item_id: string
+  /**
+   * Source Url
+   */
+  source_url: string
+  /**
+   * Width
+   */
+  width: number
+  /**
+   * Height
+   */
+  height: number
+  /**
+   * Zones
+   */
+  zones: Array<ColourZonePublic>
+  /**
+   * Recipe
+   */
+  recipe: {
+    [key: string]: unknown
+  }
+  /**
+   * Updated At
+   */
+  updated_at: string
 }
 
 /**
@@ -3030,6 +3100,106 @@ export type EnquiriesRespondToEnquiryResponses = {
 
 export type EnquiriesRespondToEnquiryResponse =
   EnquiriesRespondToEnquiryResponses[keyof EnquiriesRespondToEnquiryResponses]
+
+export type ColourPickersDeleteColourPickerData = {
+  body?: never
+  path: {
+    /**
+     * Item Id
+     */
+    item_id: string
+  }
+  query?: never
+  url: "/api/v1/colour-pickers/{item_id}"
+}
+
+export type ColourPickersDeleteColourPickerErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type ColourPickersDeleteColourPickerError =
+  ColourPickersDeleteColourPickerErrors[keyof ColourPickersDeleteColourPickerErrors]
+
+export type ColourPickersDeleteColourPickerResponses = {
+  /**
+   * Response Colour-Pickers-Delete Colour Picker
+   *
+   * Successful Response
+   */
+  200: {
+    [key: string]: string
+  }
+}
+
+export type ColourPickersDeleteColourPickerResponse =
+  ColourPickersDeleteColourPickerResponses[keyof ColourPickersDeleteColourPickerResponses]
+
+export type ColourPickersReadColourPickerData = {
+  body?: never
+  path: {
+    /**
+     * Item Id
+     */
+    item_id: string
+  }
+  query?: never
+  url: "/api/v1/colour-pickers/{item_id}"
+}
+
+export type ColourPickersReadColourPickerErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type ColourPickersReadColourPickerError =
+  ColourPickersReadColourPickerErrors[keyof ColourPickersReadColourPickerErrors]
+
+export type ColourPickersReadColourPickerResponses = {
+  /**
+   * Successful Response
+   */
+  200: ItemColourPickerPublic
+}
+
+export type ColourPickersReadColourPickerResponse =
+  ColourPickersReadColourPickerResponses[keyof ColourPickersReadColourPickerResponses]
+
+export type ColourPickersGenerateColourPickerData = {
+  body: BodyColourPickersGenerateColourPicker
+  path: {
+    /**
+     * Item Id
+     */
+    item_id: string
+  }
+  query?: never
+  url: "/api/v1/colour-pickers/{item_id}/generate"
+}
+
+export type ColourPickersGenerateColourPickerErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError
+}
+
+export type ColourPickersGenerateColourPickerError =
+  ColourPickersGenerateColourPickerErrors[keyof ColourPickersGenerateColourPickerErrors]
+
+export type ColourPickersGenerateColourPickerResponses = {
+  /**
+   * Successful Response
+   */
+  200: ItemColourPickerPublic
+}
+
+export type ColourPickersGenerateColourPickerResponse =
+  ColourPickersGenerateColourPickerResponses[keyof ColourPickersGenerateColourPickerResponses]
 
 export type FilamentsReadStoolPaletteData = {
   body?: never

@@ -27,6 +27,8 @@ dependencies = [
     "stripe>=7.0.0",
     "cryptography>=50.0.1",
     "anthropic>=2.25.0",
+    "pillow>=11.0,<13",
+    "numpy>=2.0,<3",
 ]
 
 [tool.uv]

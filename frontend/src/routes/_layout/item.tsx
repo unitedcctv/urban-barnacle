@@ -33,6 +33,7 @@ import {
   itemsDeleteItem,
   itemsReadItem,
 } from "../../client/sdk.gen.ts"
+import ColourZonePicker from "../../components/Items/ColourZonePicker.tsx"
 import EditItem from "../../components/Items/EditItem.tsx"
 import { useCart } from "../../context/CartContext"
 import useCustomToast from "../../hooks/useCustomToast"
@@ -315,6 +316,9 @@ function Item({ item: propItem }: { item: ItemPublic }) {
                     </HStack>
                   </HStack>
                 </VStack>
+              )}
+              {itemId && itemProducts.length > 0 && (
+                <ColourZonePicker itemId={itemId} products={itemProducts} />
               )}
               <HStack spacing={3} align="center">
                 {(currentItem?.price ?? 0) > 0 && (

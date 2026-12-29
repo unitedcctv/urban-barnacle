@@ -134,3 +134,44 @@ async def delete_from_bunnycdn(path: str) -> None:
     except Exception as e:
         logger.error(f"Failed to delete from BunnyCDN: {e}")
         raise HTTPException(status_code=500, detail="Failed to delete file from BunnyCDN")
+
+
+def save_bytes_to_bunnycdn(content: bytes, folder: CDNFolder, file_id: uuid.UUID, extension: str = ".png") -> str:
+    """Save raw bytes to BunnyCDN storage and return the accessible URL."""
+    if not settings.bunnycdn_enabled:
+        raise HTTPException(status_code=500, detail="BunnyCDN is not configured.")
+
+    storage_zone = settings.BUNNYCDN_STORAGE_ZONE
+    new_filename = f"{file_id}{extension}"
+    bunny_path = f"{folder.value}/{new_filename}"
+    url = f"https://storage.bunnycdn.com/{storage_zone}/{bunny_path}"
+    headers = {
+        "AccessKey": settings.BUNNYCDN_API_KEY,
+        "Content-Type": "application/octet-stream",
+    }
+    response = requests.put(url, data=content, headers=headers)
+    if response.status_code not in (200, 201):
+        logger.error(f"BunnyCDN upload failed with status {response.status_code}: {response.text}")
+        raise HTTPException(status_code=500, detail="BunnyCDN upload failed")
+    return f"https://{storage_zone}.b-cdn.net/{bunny_path}"
+
+
+def save_bytes_to_local(content: bytes, folder: CDNFolder, file_id: uuid.UUID, extension: str = ".png") -> str:
+    """Save raw bytes to local storage and return a web-accessible URL."""
+    upload_dir = settings.UPLOAD_DIR / folder.value
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    new_filename = f"{file_id}{extension}"
+    file_path = upload_dir / new_filename
+    try:
+        file_path.write_bytes(content)
+    except Exception as e:
+        logger.error(f"Failed to save file locally to {file_path}: {e}")
+        raise HTTPException(status_code=500, detail="Failed to save file locally")
+    return f"{settings.BACKEND_HOST}/uploads/{folder.value}/{new_filename}"
+
+
+def save_bytes(content: bytes, folder: CDNFolder, file_id: uuid.UUID, extension: str = ".png") -> str:
+    """Save raw bytes to the configured storage backend."""
+    if settings.bunnycdn_enabled:
+        return save_bytes_to_bunnycdn(content, folder, file_id, extension)
+    return save_bytes_to_local(content, folder, file_id, extension)

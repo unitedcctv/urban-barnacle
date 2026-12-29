@@ -27,6 +27,7 @@ class CDNFolder(str, Enum):
     """Enum for CDN folder types."""
     IMAGES_ITEM = "images/item"
     UPLOADS = "uploads"
+    COLOUR_PICKER = "images/colour-picker"
 
 
 class Settings(BaseSettings):

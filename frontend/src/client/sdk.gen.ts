@@ -11,6 +11,15 @@ import {
 } from "./client"
 import { client } from "./client.gen"
 import type {
+  ColourPickersDeleteColourPickerData,
+  ColourPickersDeleteColourPickerErrors,
+  ColourPickersDeleteColourPickerResponses,
+  ColourPickersGenerateColourPickerData,
+  ColourPickersGenerateColourPickerErrors,
+  ColourPickersGenerateColourPickerResponses,
+  ColourPickersReadColourPickerData,
+  ColourPickersReadColourPickerErrors,
+  ColourPickersReadColourPickerResponses,
   EnquiriesReadEnquiriesData,
   EnquiriesReadEnquiriesErrors,
   EnquiriesReadEnquiriesResponses,
@@ -1740,6 +1749,95 @@ export const enquiriesRespondToEnquiry = <ThrowOnError extends boolean = false>(
     ...options,
     headers: {
       "Content-Type": "application/json",
+      ...options.headers,
+    },
+  })
+
+/**
+ * Delete Colour Picker
+ *
+ * Delete an item's colour picker. Asset deletion is best-effort.
+ */
+export const colourPickersDeleteColourPicker = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<ColourPickersDeleteColourPickerData, ThrowOnError>,
+): RequestResult<
+  ColourPickersDeleteColourPickerResponses,
+  ColourPickersDeleteColourPickerErrors,
+  ThrowOnError,
+  "data"
+> =>
+  (options.client ?? client).delete<
+    ColourPickersDeleteColourPickerResponses,
+    ColourPickersDeleteColourPickerErrors,
+    ThrowOnError,
+    "data"
+  >({
+    responseStyle: "data",
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/v1/colour-pickers/{item_id}",
+    ...options,
+  })
+
+/**
+ * Read Colour Picker
+ *
+ * Public picker configuration for an item (404 when none exists).
+ */
+export const colourPickersReadColourPicker = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<ColourPickersReadColourPickerData, ThrowOnError>,
+): RequestResult<
+  ColourPickersReadColourPickerResponses,
+  ColourPickersReadColourPickerErrors,
+  ThrowOnError,
+  "data"
+> =>
+  (options.client ?? client).get<
+    ColourPickersReadColourPickerResponses,
+    ColourPickersReadColourPickerErrors,
+    ThrowOnError,
+    "data"
+  >({
+    responseStyle: "data",
+    url: "/api/v1/colour-pickers/{item_id}",
+    ...options,
+  })
+
+/**
+ * Generate Colour Picker
+ *
+ * Create or regenerate an item's colour-zone masks.
+ *
+ * Multipart form: `recipe` is the JSON ExtractionRecipe (zones with sample
+ * points and tolerances); `file` is the source photo, required the first
+ * time and optional afterwards (the stored source is reused).
+ */
+export const colourPickersGenerateColourPicker = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<ColourPickersGenerateColourPickerData, ThrowOnError>,
+): RequestResult<
+  ColourPickersGenerateColourPickerResponses,
+  ColourPickersGenerateColourPickerErrors,
+  ThrowOnError,
+  "data"
+> =>
+  (options.client ?? client).post<
+    ColourPickersGenerateColourPickerResponses,
+    ColourPickersGenerateColourPickerErrors,
+    ThrowOnError,
+    "data"
+  >({
+    ...formDataBodySerializer,
+    responseStyle: "data",
+    security: [{ scheme: "bearer", type: "http" }],
+    url: "/api/v1/colour-pickers/{item_id}/generate",
+    ...options,
+    headers: {
+      "Content-Type": null,
       ...options.headers,
     },
   })

@@ -21,6 +21,7 @@ import {
   WrapItem,
 } from "@chakra-ui/react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import { type SubmitHandler, useForm } from "react-hook-form"
 import type { ItemPublic } from "../../client"
@@ -65,6 +66,7 @@ const EditItem = ({
   buttonsDisabled?: boolean
 }) => {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const currentUser = queryClient.getQueryData<UserPublic>(["currentUser"])
   const showToast = useCustomToast()
 
@@ -384,6 +386,19 @@ const EditItem = ({
         >
           Update Item
         </Button>
+        {item?.id && (
+          <Button
+            variant="outline"
+            onClick={() =>
+              navigate({
+                to: "/item-colour-zones",
+                search: { id: item.id },
+              })
+            }
+          >
+            Colour zones
+          </Button>
+        )}
         {onDelete && (
           <Button
             colorScheme="red"

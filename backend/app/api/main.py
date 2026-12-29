@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.routes import (
+    colour_pickers,
     enquiries,
     filaments,
     images,
@@ -29,6 +30,7 @@ api_router.include_router(navigation.router)
 api_router.include_router(nfc.router)
 api_router.include_router(todos.router)
 api_router.include_router(enquiries.router)
+api_router.include_router(colour_pickers.router)
 api_router.include_router(filaments.palette_router)
 api_router.include_router(filaments.router)
 
