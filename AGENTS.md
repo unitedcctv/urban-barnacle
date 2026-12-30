@@ -7,7 +7,7 @@
 - Frontend build: `cd frontend && npm run build`
 - Home-page browser tests: `cd frontend && npx playwright test tests/home.spec.ts --project=chromium --no-deps --reporter=line` (mocked API, no backend/auth setup required; install Chromium with `npx playwright install chromium` if missing). As of 2026-12-22, 12 holding-page `toBeInViewport` tests in this file already fail on `main`.
 - Filament browser tests run the same way: `tests/filament.spec.ts`.
-- Bambu import: `backend/app/services/bambu_filaments.py` reads the EU PETG Basic page's JSON-LD and Bambu's hex table PDF (linked from that page; English colour names are mapped to Bambu colour codes in `HEX_TABLE_COLOUR_CODES`).
+- Bambu import: `backend/app/services/bambu_filaments.py` reads each EU product page's JSON-LD and Bambu's hex table PDF (linked from that page). Hex-table colour names are English; they are keyed to Bambu colour codes dynamically from the English store page (`english_colour_codes`), with the static per-product `colour_codes` maps as fallback for colours the store no longer lists. PLA Matte links no hex table, so its hex codes stay untouched.
 - Lint: `npx biome check` (note: some committed files are not biome-clean; `npm run lint` applies unsafe fixes — review its diff before committing)
 
 ## Database migrations

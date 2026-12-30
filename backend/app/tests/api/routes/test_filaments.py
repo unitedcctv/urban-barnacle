@@ -14,6 +14,8 @@ from app.services.bambu_filaments import (
     PRODUCT_URL,
     CatalogueError,
     HexTableError,
+    english_colour_codes,
+    hex_table_url,
     parse_catalogue,
     parse_hex_table,
 )
@@ -231,11 +233,27 @@ def _html(catalogue: dict, hex_link: bool = True) -> str:
     )
 
 
+EN_URL = "https://eu.store.bambulab.com/products/petg-basic"
+
+
+def _en_html(product, pairs: list[tuple[str, str]]) -> str:
+    """English store page: variant names carry the colour code in English."""
+    variants = [
+        {"name": f"{product.name} - {name} ({code}) / Refill / 1 kg"}
+        for name, code in pairs
+    ]
+    catalogue = {"@type": "ProductGroup", "name": product.name, "hasVariant": variants}
+    return f'<html><script type="application/ld+json">{json.dumps(catalogue)}</script></html>'
+
+
 class _Supplier:
-    """Serve the product page and hex table PDF to the importer."""
+    """Serve the product page, English page and hex table PDF to the importer."""
 
     def __init__(self) -> None:
         self.catalogue = _catalogue()
+        self.en_html = _en_html(
+            BAMBU_PRODUCTS["petg-basic"], [("White", "30106"), ("Dark Beige", "30403")]
+        )
         self.hex_pdf = _hex_pdf(("White", "#FFFFFF"), ("Dark Beige", "#DBC8B6"))
         self.hex_link = True
         self.hex_status = 200
@@ -248,6 +266,9 @@ class _Supplier:
             return httpx.Response(
                 200, text=_html(self.catalogue, self.hex_link), request=request
             )
+        if url == EN_URL:
+            assert kwargs["cookies"]["NEXT_LOCALE"] == "en"
+            return httpx.Response(200, text=self.en_html, request=request)
         assert url == HEX_URL
         return httpx.Response(self.hex_status, content=self.hex_pdf, request=request)
 
@@ -447,6 +468,101 @@ def test_import_other_product(
     assert teal["supplier_variants"]["spool"]["sku"] == "teal-spool"
     assert teal["supplier_variants"]["refill"] is None
     assert imported["13611"]["supplier_variants"]["spool"]["availability"] == "OutOfStock"
+
+
+def test_hex_table_url_accepts_both_filename_styles() -> None:
+    table = "https://store.bblcdn.com/s7/x/Bambu_PETG_Basic_Hex_Code_Table.pdf"
+    plain = "https://store.bblcdn.com/s7/x/Bambu_PLA_Basic_Hex_Code.pdf"
+    assert hex_table_url(f'<a href="{table}">') == table
+    assert hex_table_url(f'<a href="{plain}">') == plain
+    with pytest.raises(HexTableError):
+        hex_table_url("<html>no link</html>")
+
+
+def test_english_colour_codes() -> None:
+    product = BAMBU_PRODUCTS["pla-basic"]
+    html = _en_html(product, [("Jade White", "10100"), ("Beige", "10201")])
+    assert english_colour_codes(html, product) == {
+        "Jade White": "10100",
+        "Beige": "10201",
+    }
+    # Foreign or malformed data yields an empty map rather than raising.
+    assert english_colour_codes("<html></html>", product) == {}
+    assert english_colour_codes("not html at all", product) == {}
+
+
+def test_import_pla_hex_codes_without_static_mapping(
+    client: TestClient, superuser_token_headers: dict[str, str], monkeypatch
+) -> None:
+    """PLA Basic has no hand-maintained colour map; codes come from the English page."""
+    product = BAMBU_PRODUCTS["pla-basic"]
+    assert product.colour_codes == {}
+    catalogue = {
+        "@type": "ProductGroup",
+        "name": product.name,
+        "url": product.url,
+        "hasVariant": [
+            _variant_for(product, "jade-refill", "Jade-Weiß(10100)", "Nachfüllung", 16.99),
+            _variant_for(product, "beige-refill", "Beige (10201)", "Nachfüllung", 16.99),
+        ],
+    }
+    # The PLA table uses the shorter 'Hex_Code.pdf' filename, not 'Hex_Code_Table.pdf'.
+    pla_hex_url = "https://store.bblcdn.com/s7/x/Bambu_PLA_Basic_Hex_Code.pdf"
+    de_html = (
+        f'<html><script type="application/ld+json">{json.dumps(catalogue)}</script>'
+        f'<a href="{pla_hex_url}" download>Hex Code</a></html>'
+    )
+    hex_pdf = _hex_pdf(("Jade White", "#FFFFFF"), ("Beige", "#F7E6DE"))
+
+    def fake_get(url: str, **kwargs) -> httpx.Response:
+        request = httpx.Request("GET", url)
+        if url == product.url:
+            return httpx.Response(200, text=de_html, request=request)
+        if url == f"https://eu.store.bambulab.com/products/{product.slug}":
+            html = _en_html(product, [("Jade White", "10100"), ("Beige", "10201")])
+            return httpx.Response(200, text=html, request=request)
+        assert url == pla_hex_url
+        return httpx.Response(200, content=hex_pdf, request=request)
+
+    monkeypatch.setattr("app.services.bambu_filaments.httpx.get", fake_get)
+    headers = superuser_token_headers
+    response = client.post(
+        f"{settings.API_V1_STR}/filaments/import-bambu-eu",
+        headers=headers,
+        json={"product": "pla-basic"},
+    )
+    assert response.status_code == 200
+    result = response.json()
+    assert result["hex_error"] is None
+    assert result["hex_updated"] == 2
+    imported = {
+        e["supplier_colour_code"]: e
+        for e in _entries(client, headers)
+        if e["product_name"] == "PLA Basic"
+    }
+    assert imported["10100"]["colour_hex"] == "#FFFFFF"
+    assert imported["10201"]["colour_hex"] == "#F7E6DE"
+
+
+def test_import_hex_codes_survive_english_page_failure(
+    client: TestClient, superuser_token_headers: dict[str, str], monkeypatch
+) -> None:
+    """A failed English-page fetch falls back to the static colour mapping."""
+    supplier = _Supplier()
+
+    def flaky_get(url: str, **kwargs) -> httpx.Response:
+        if url == EN_URL:
+            return httpx.Response(503, request=httpx.Request("GET", url))
+        return supplier.get(url, **kwargs)
+
+    monkeypatch.setattr("app.services.bambu_filaments.httpx.get", flaky_get)
+    response = client.post(
+        f"{settings.API_V1_STR}/filaments/import-bambu-eu",
+        headers=superuser_token_headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["hex_error"] is None
+    assert response.json()["hex_updated"] == 2
 
 
 def test_import_rejects_unknown_product(

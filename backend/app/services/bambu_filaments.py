@@ -298,8 +298,9 @@ def fetch_product_page(product: BambuProduct = DEFAULT_PRODUCT) -> str:
 
 
 def hex_table_url(html: str) -> str:
+    # PETG links 'Bambu_PETG_Basic_Hex_Code_Table.pdf'; the PLA table omits '_Table'.
     match = re.search(
-        r"https://store\.bblcdn\.com/[A-Za-z0-9/_.-]+?_Hex_Code_Table\.pdf", html
+        r"https://store\.bblcdn\.com/[A-Za-z0-9/_.-]+?_Hex_Code(?:_Table)?\.pdf", html
     )
     if not match or urlparse(match.group(0)).netloc != HEX_TABLE_HOST:
         raise HexTableError("The product page has no hex code table.")
@@ -341,6 +342,54 @@ def parse_hex_table(
     return codes
 
 
+def english_colour_codes(
+    html: str, product: BambuProduct = DEFAULT_PRODUCT
+) -> dict[str, str]:
+    """English colour name -> Bambu colour code from the English store page.
+
+    Lenient by design: returns whatever parses, empty on foreign data. The
+    hex table names colours in English, so this page — unlike the German
+    catalogue used for pricing — can key them without a hand-maintained map.
+    """
+    parser = _ProductScripts()
+    parser.feed(html)
+    codes: dict[str, str] = {}
+    prefix = f"{product.name} - "
+    for script in parser.scripts:
+        try:
+            document = json.loads(script)
+        except ValueError:
+            continue
+        documents = document if isinstance(document, list) else [document]
+        for item in documents:
+            if not (
+                isinstance(item, dict)
+                and item.get("@type") == "ProductGroup"
+                and item.get("name") == product.name
+            ):
+                continue
+            for raw in item.get("hasVariant") or []:
+                name = raw.get("name", "") if isinstance(raw, dict) else ""
+                if not isinstance(name, str) or not name.startswith(prefix):
+                    continue
+                colour_name = name.removeprefix(prefix).split(" / ")[0]
+                match = re.fullmatch(r"(.+?)\s*\((\d{3,10})\)", colour_name.strip())
+                if match:
+                    codes[match.group(1)] = match.group(2)
+    return codes
+
+
+def fetch_english_colour_codes(product: BambuProduct = DEFAULT_PRODUCT) -> dict[str, str]:
+    response = httpx.get(
+        f"https://{EU_HOST}/products/{product.slug}",
+        cookies={"skr": "yes", "NEXT_LOCALE": "en"},
+        follow_redirects=False,
+        timeout=30,
+    )
+    response.raise_for_status()
+    return english_colour_codes(response.text, product)
+
+
 def fetch_hex_codes(
     html: str, product: BambuProduct = DEFAULT_PRODUCT
 ) -> dict[str, str]:
@@ -348,4 +397,12 @@ def fetch_hex_codes(
     response.raise_for_status()
     if len(response.content) > MAX_HEX_TABLE_BYTES:
         raise HexTableError("The hex code table is too large.")
-    return parse_hex_table(response.content, product.colour_codes)
+    # The live English store page knows every colour's code, including lines
+    # with no static mapping (PLA Basic). The static map stays underneath for
+    # colours the store no longer lists and as a fallback if the fetch fails.
+    colour_codes = dict(product.colour_codes)
+    try:
+        colour_codes.update(fetch_english_colour_codes(product))
+    except httpx.HTTPError:
+        pass
+    return parse_hex_table(response.content, colour_codes)
